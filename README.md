@@ -6,6 +6,18 @@ status. Supported M1 inverters also report faults.
 
 FoxESS Local is an independent community project with no affiliation with Fox ESS.
 
+## How does this work?
+
+The inverter's Wi-Fi data logger normally sends readings to FoxCloud. During
+setup, Home Assistant uses Bluetooth to tell the logger to send its readings
+to Home Assistant's LAN address instead. The logger then pushes readings over
+Wi-Fi, and FoxESS Local turns them into Home Assistant entities.
+
+With **Data exchange with FoxCloud** enabled, FoxESS Local relays traffic in
+both directions so the logger can still communicate with FoxCloud. If FoxCloud
+offers a controller firmware update for your model, the relay can carry that
+traffic. A complete controller update through the relay has yet to be verified.
+
 ## Supported inverter families
 
 FoxESS Local targets the same Wi-Fi microinverter families as the
@@ -16,6 +28,7 @@ FoxESS Local targets the same Wi-Fi microinverter families as the
 | Fox ESS M1 | M1-600-E, M1-800-E, M1-1000-E, M1-1200-E |
 | Fox ESS Q1 | Q1-1600-E, Q1-2000-E, Q1-2400-E, Q1-2500-E |
 
+FoxESS Local has successfully connected to an M1 inverter in Home Assistant.
 The Python gateway has been tested on the M1-800-E and Q1-2000-E. WEG
 SIW100G M006/M008/M010/M012 W00 and FHE-MASTER 600/800/1000/1200 are likely
 compatible rebrands and still need hardware testing. Hybrid, three-phase,
@@ -28,8 +41,7 @@ AIO and EVO families are outside the current support scope.
   bridge networking, publish it with `-p 14431:14431/tcp`. Host networking
   uses the host's address and port directly.
 - Have a connectable Bluetooth adapter or active ESPHome Bluetooth proxy near
-  the inverter. Check the [bench results](docs/bench/esp32c3-v1.31-gates.md) for
-  the combinations tested so far.
+  the inverter.
 
 ## Installation
 
@@ -55,9 +67,6 @@ Copy `custom_components/foxess_local` into your Home Assistant `<config>/custom_
 5. Wait for the integration to confirm a new login. Energy totals persist when
    the inverter stops sending readings overnight.
 
-The ESPHome proxy and two-session Wi-Fi commissioning sequence were verified
-on the spare v1.31 logger. See the [bench results](docs/bench/esp32c3-v1.31-gates.md).
-
 ## Entities
 
 Each approved inverter creates its own device with:
@@ -77,14 +86,12 @@ Each approved inverter creates its own device with:
 
 ## Inverter options and recovery
 
-Open the inverter's reconfigure menu to change its endpoint, restore a known
-endpoint, or edit its options. You can enable **Active power limit** on M1
-controller firmware 1.80 or newer.
+Open **Configure inverter** to change its Wi-Fi or endpoint, switch back to
+FoxCloud or another destination, or edit its options. You can enable **Active
+power limit** on M1 controller firmware 1.80 or newer.
 
-Enable the optional FoxCloud relay to forward logger traffic to the configured
-upstream. The relay checks the upstream TLS certificate pin. On the local
-side, the logger accepts a self-signed certificate. Keep the listener on a
-trusted LAN and avoid exposing it to the internet.
+Keep the Home Assistant listener on a trusted LAN and avoid exposing it to
+the internet.
 
 If Bluetooth submission succeeded but the logger has yet to log in, check
 the advertised IPv4 address, TCP port, Docker port mapping, and VLAN routing.
