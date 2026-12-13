@@ -15,9 +15,9 @@ directly to Home Assistant over Wi-Fi. FoxESS Local turns those readings into
 Home Assistant entities.
 
 With **Data exchange with FoxCloud** enabled, FoxESS Local relays traffic in
-both directions so the logger can still communicate with FoxCloud. If FoxCloud
-offers a controller firmware update for your model, the relay can carry that
-traffic. A complete controller update through the relay has yet to be verified.
+both directions, including controller firmware updates that FoxCloud offers
+for your model. The Python gateway successfully transferred M1 controller
+firmware using the same FoxCloud protocol.
 
 ## Supported inverter families
 
