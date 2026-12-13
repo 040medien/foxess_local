@@ -47,7 +47,7 @@
       "entry_type": "Inverter",
       "initiate_flow": {
         "user": "Aggiungi inverter",
-        "reconfigure": "Riconfigura inverter"
+        "reconfigure": "Configura inverter"
       },
       "step": {
         "user": {
@@ -95,29 +95,41 @@
           }
         },
         "restore": {
-          "title": "Ripristina endpoint",
-          "description": "Inserisci l'endpoint precedente e controlla il relativo listener per un nuovo accesso.",
+          "title": "Cambia la destinazione dell’inverter",
+          "description": "Mantieni l’host e la porta predefiniti per inviare nuovamente i dati a FoxCloud oppure inserisci un’altra destinazione. Cambia solo la destinazione e le impostazioni Wi-Fi vengono mantenute.",
           "data": {
-            "host": "IPv4 LAN di Home Assistant",
-            "port": "Porta TCP del listener"
+            "host": "Indirizzo IPv4 di destinazione",
+            "port": "Porta TCP di destinazione"
           }
         },
         "reconfigure": {
-          "title": "Riconfigura inverter",
-          "description": "Scegli un'azione.",
-          "data": {
-            "action": "Azione",
-            "address": "Indirizzo Bluetooth dell'inverter"
+          "title": "Configura inverter",
+          "description": "Indirizzo Bluetooth: {address}",
+          "menu_options": {
+            "settings": "Opzioni inverter",
+            "commission": "Wi-Fi e destinazione",
+            "restore": "Cambia la destinazione dell’inverter"
           }
         },
         "settings": {
           "title": "Opzioni inverter",
-          "description": "Il relay utilizza il pinning del certificato. La scrittura del limite di potenza attiva richiede un firmware supportato.",
           "data": {
-            "relay": "Inoltra a FoxCloud",
+            "relay": "Scambio di dati con FoxCloud",
             "relay_host": "Host FoxCloud",
             "relay_port": "Porta FoxCloud",
             "control": "Abilita controllo limite potenza attiva"
+          }
+        },
+        "settings_control_unavailable": {
+          "title": "Opzioni inverter",
+          "data": {
+            "relay": "Scambio di dati con FoxCloud",
+            "relay_host": "Host FoxCloud",
+            "relay_port": "Porta FoxCloud",
+            "control": "Abilita controllo limite potenza attiva"
+          },
+          "data_description": {
+            "control": "Supportato solo con firmware dell’inverter dalla versione 1.80 in poi."
           }
         }
       },
@@ -125,8 +137,7 @@
         "no_devices": "Nessun inverter FoxESS connettibile tramite Bluetooth trovato.",
         "ble_failed": "Configurazione Bluetooth non riuscita.",
         "invalid_credentials": "Controlla la lunghezza del nome della rete Wi-Fi e della password.",
-        "invalid_ipv4": "Inserisci un indirizzo IPv4 LAN valido.",
-        "logger_not_connectable": "Home Assistant non ha trovato annunci connettibili a questo indirizzo."
+        "invalid_ipv4": "Inserisci un indirizzo IPv4 LAN valido."
       },
       "abort": {
         "hub_unavailable": "Il listener FoxESS Local non è disponibile.",
@@ -146,14 +157,7 @@
       "options": {
         "wait": "Attendi di nuovo l'accesso dell'inverter",
         "edit": "Modifica endpoint e reinvia",
-        "restore": "Ripristina endpoint precedente"
-      }
-    },
-    "reconfigure_action": {
-      "options": {
-        "options": "Modifica opzioni inverter",
-        "commission": "Riconfigura endpoint o Wi-Fi",
-        "restore": "Ripristina endpoint precedente"
+        "restore": "Cambia la destinazione dell’inverter"
       }
     }
   },

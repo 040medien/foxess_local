@@ -47,7 +47,7 @@
       "entry_type": "Onduleur",
       "initiate_flow": {
         "user": "Ajouter un onduleur",
-        "reconfigure": "Reconfigurer l'onduleur"
+        "reconfigure": "Configurer l’onduleur"
       },
       "step": {
         "user": {
@@ -95,29 +95,41 @@
           }
         },
         "restore": {
-          "title": "Restaurer le point de terminaison",
-          "description": "Saisissez le point de terminaison précédent et vérifiez son serveur d'écoute pour une nouvelle connexion.",
+          "title": "Changer la destination de l’onduleur",
+          "description": "Conservez l’hôte et le port par défaut pour recommencer à envoyer des données à FoxCloud, ou saisissez une autre destination. Seule la destination change et les réglages Wi-Fi sont conservés.",
           "data": {
-            "host": "IPv4 LAN de Home Assistant",
-            "port": "Port TCP d'écoute"
+            "host": "Adresse IPv4 de destination",
+            "port": "Port TCP de destination"
           }
         },
         "reconfigure": {
-          "title": "Reconfigurer l'onduleur",
-          "description": "Choisissez une action.",
-          "data": {
-            "action": "Action",
-            "address": "Adresse Bluetooth de l'onduleur"
+          "title": "Configurer l’onduleur",
+          "description": "Adresse Bluetooth : {address}",
+          "menu_options": {
+            "settings": "Options de l'onduleur",
+            "commission": "Wi-Fi et destination",
+            "restore": "Changer la destination de l’onduleur"
           }
         },
         "settings": {
           "title": "Options de l'onduleur",
-          "description": "Le relais utilise l'épinglage de certificat. La limitation de puissance active nécessite un firmware compatible.",
           "data": {
-            "relay": "Relayer vers FoxCloud",
+            "relay": "Échange de données avec FoxCloud",
             "relay_host": "Hôte FoxCloud",
             "relay_port": "Port FoxCloud",
             "control": "Activer le contrôle de la limite de puissance active"
+          }
+        },
+        "settings_control_unavailable": {
+          "title": "Options de l'onduleur",
+          "data": {
+            "relay": "Échange de données avec FoxCloud",
+            "relay_host": "Hôte FoxCloud",
+            "relay_port": "Port FoxCloud",
+            "control": "Activer le contrôle de la limite de puissance active"
+          },
+          "data_description": {
+            "control": "Pris en charge uniquement à partir de la version 1.80 du micrologiciel de l’onduleur."
           }
         }
       },
@@ -125,8 +137,7 @@
         "no_devices": "Aucun onduleur FoxESS connectable via Bluetooth n'a été trouvé.",
         "ble_failed": "Échec de la mise en service Bluetooth.",
         "invalid_credentials": "Vérifiez la longueur du nom de réseau Wi-Fi et du mot de passe.",
-        "invalid_ipv4": "Saisissez une adresse IPv4 LAN valide.",
-        "logger_not_connectable": "Home Assistant n'a trouvé aucune annonce connectable à cette adresse."
+        "invalid_ipv4": "Saisissez une adresse IPv4 LAN valide."
       },
       "abort": {
         "hub_unavailable": "Le serveur d'écoute FoxESS Local est indisponible.",
@@ -146,14 +157,7 @@
       "options": {
         "wait": "Attendre à nouveau la connexion de l'onduleur",
         "edit": "Modifier le point de terminaison et renvoyer",
-        "restore": "Restaurer le point de terminaison précédent"
-      }
-    },
-    "reconfigure_action": {
-      "options": {
-        "options": "Modifier les options de l'onduleur",
-        "commission": "Reconfigurer le point de terminaison ou le Wi-Fi",
-        "restore": "Restaurer le point de terminaison précédent"
+        "restore": "Changer la destination de l’onduleur"
       }
     }
   },

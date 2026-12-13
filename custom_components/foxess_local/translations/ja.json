@@ -47,7 +47,7 @@
       "entry_type": "インバーター",
       "initiate_flow": {
         "user": "インバーターを追加",
-        "reconfigure": "インバーターを再設定"
+        "reconfigure": "インバーターを設定"
       },
       "step": {
         "user": {
@@ -95,29 +95,41 @@
           }
         },
         "restore": {
-          "title": "エンドポイントを復元",
-          "description": "以前のエンドポイントを入力し、そのリスナーで新しいログインを確認してください。",
+          "title": "インバーターの接続先を変更",
+          "description": "FoxCloudへのデータ送信を再開するには、既定のホストとポートをそのまま使用してください。別の接続先を指定することもできます。変更されるのは接続先だけで、Wi-Fi設定は保持されます。",
           "data": {
-            "host": "Home Assistant の LAN IPv4",
-            "port": "リスナー TCP ポート"
+            "host": "接続先IPv4アドレス",
+            "port": "接続先TCPポート"
           }
         },
         "reconfigure": {
-          "title": "インバーターを再設定",
-          "description": "操作を選択してください。",
-          "data": {
-            "action": "操作",
-            "address": "インバーターの Bluetooth アドレス"
+          "title": "インバーターを設定",
+          "description": "Bluetoothアドレス：{address}",
+          "menu_options": {
+            "settings": "インバーターオプション",
+            "commission": "Wi-Fiと接続先",
+            "restore": "インバーターの接続先を変更"
           }
         },
         "settings": {
           "title": "インバーターオプション",
-          "description": "リレーは証明書ピンニングを使用します。有効電力制限の書き込みには対応ファームウェアが必要です。",
           "data": {
-            "relay": "FoxCloud にリレー",
+            "relay": "FoxCloudとのデータ交換",
             "relay_host": "FoxCloud ホスト",
             "relay_port": "FoxCloud ポート",
             "control": "有効電力制限制御を有効にする"
+          }
+        },
+        "settings_control_unavailable": {
+          "title": "インバーターオプション",
+          "data": {
+            "relay": "FoxCloudとのデータ交換",
+            "relay_host": "FoxCloud ホスト",
+            "relay_port": "FoxCloud ポート",
+            "control": "有効電力制限制御を有効にする"
+          },
+          "data_description": {
+            "control": "インバーターのファームウェアバージョン1.80以降でのみ対応しています。"
           }
         }
       },
@@ -125,8 +137,7 @@
         "no_devices": "Bluetooth で接続可能な FoxESS インバーターが見つかりませんでした。",
         "ble_failed": "Bluetooth 初期設定に失敗しました。",
         "invalid_credentials": "Wi-Fi ネットワーク名とパスフレーズの長さを確認してください。",
-        "invalid_ipv4": "有効な LAN IPv4 アドレスを入力してください。",
-        "logger_not_connectable": "Home Assistant はそのアドレスで接続可能なアドバタイズメントを見つけられませんでした。"
+        "invalid_ipv4": "有効な LAN IPv4 アドレスを入力してください。"
       },
       "abort": {
         "hub_unavailable": "FoxESS Local リスナーが利用できません。",
@@ -146,14 +157,7 @@
       "options": {
         "wait": "インバーターのログインを再度待つ",
         "edit": "エンドポイントを編集して再送信",
-        "restore": "以前のエンドポイントを復元"
-      }
-    },
-    "reconfigure_action": {
-      "options": {
-        "options": "インバーターオプションを編集",
-        "commission": "エンドポイントまたは Wi-Fi を再設定",
-        "restore": "以前のエンドポイントを復元"
+        "restore": "インバーターの接続先を変更"
       }
     }
   },

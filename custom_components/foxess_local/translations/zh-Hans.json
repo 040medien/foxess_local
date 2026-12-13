@@ -47,7 +47,7 @@
       "entry_type": "逆变器",
       "initiate_flow": {
         "user": "添加逆变器",
-        "reconfigure": "重新配置逆变器"
+        "reconfigure": "配置逆变器"
       },
       "step": {
         "user": {
@@ -95,29 +95,41 @@
           }
         },
         "restore": {
-          "title": "恢复原目标地址",
-          "description": "输入原目标地址，并在其监听器上检查是否有新的登录连接。",
+          "title": "更改逆变器的连接目标",
+          "description": "保留默认主机和端口可恢复向 FoxCloud 发送数据，也可以输入其他目标。此操作仅更改连接目标，保留 Wi-Fi 设置。",
           "data": {
-            "host": "Home Assistant 局域网 IPv4",
-            "port": "监听 TCP 端口"
+            "host": "目标 IPv4 地址",
+            "port": "目标 TCP 端口"
           }
         },
         "reconfigure": {
-          "title": "重新配置逆变器",
-          "description": "请选择一项操作。",
-          "data": {
-            "action": "操作",
-            "address": "逆变器蓝牙地址"
+          "title": "配置逆变器",
+          "description": "蓝牙地址：{address}",
+          "menu_options": {
+            "settings": "逆变器选项",
+            "commission": "Wi-Fi 和连接目标",
+            "restore": "更改逆变器的连接目标"
           }
         },
         "settings": {
           "title": "逆变器选项",
-          "description": "中继转发使用证书固定校验。写入有功功率限制需要受支持的固件版本。",
           "data": {
-            "relay": "转发至 FoxCloud",
+            "relay": "与 FoxCloud 交换数据",
             "relay_host": "FoxCloud 主机",
             "relay_port": "FoxCloud 端口",
             "control": "启用有功功率限制控制"
+          }
+        },
+        "settings_control_unavailable": {
+          "title": "逆变器选项",
+          "data": {
+            "relay": "与 FoxCloud 交换数据",
+            "relay_host": "FoxCloud 主机",
+            "relay_port": "FoxCloud 端口",
+            "control": "启用有功功率限制控制"
+          },
+          "data_description": {
+            "control": "仅支持逆变器固件 1.80 或更高版本。"
           }
         }
       },
@@ -125,8 +137,7 @@
         "no_devices": "未找到可通过蓝牙连接的 FoxESS 逆变器。",
         "ble_failed": "蓝牙配置失败。",
         "invalid_credentials": "请检查 Wi-Fi 网络名称和密码的长度。",
-        "invalid_ipv4": "请输入有效的局域网 IPv4 地址。",
-        "logger_not_connectable": "Home Assistant 无法在该地址找到可连接的蓝牙广播。"
+        "invalid_ipv4": "请输入有效的局域网 IPv4 地址。"
       },
       "abort": {
         "hub_unavailable": "FoxESS Local 监听器不可用。",
@@ -146,14 +157,7 @@
       "options": {
         "wait": "继续等待逆变器登录",
         "edit": "编辑目标地址并重新发送",
-        "restore": "恢复原目标地址"
-      }
-    },
-    "reconfigure_action": {
-      "options": {
-        "options": "编辑逆变器选项",
-        "commission": "重新配置目标地址或 Wi-Fi",
-        "restore": "恢复原目标地址"
+        "restore": "更改逆变器的连接目标"
       }
     }
   },

@@ -215,3 +215,62 @@ async def test_discovery_cannot_approve_during_commissioning(
     result = await flow.async_step_confirm_inverter({"approve": True})
 
     assert result["reason"] == "inverter_setup_in_progress"
+
+
+@pytest.mark.parametrize(
+    ("model", "firmware", "supported"),
+    [
+        ("M1-800-E", "1.79", False),
+        ("M1-800-E", "1.80", True),
+        ("M1-800-E", "", False),
+        ("Q1-2000-E", "1.80", False),
+    ],
+)
+async def test_reconfigure_menu_and_control_availability(
+    monkeypatch: pytest.MonkeyPatch, model: str, firmware: str, supported: bool
+) -> None:
+    from unittest.mock import Mock
+
+    from homeassistant.data_entry_flow import FlowResultType
+    from homeassistant.helpers.data_entry_flow import _BaseFlowManagerView
+
+    config_flow = _import_config_flow(monkeypatch)
+    flow = config_flow.FoxessInverterSubentryFlowHandler()
+    address = "88:56:A6:7C:36:86"
+    subentry = SimpleNamespace(data={"serial": "60MLAB000000001", "address": address})
+    coordinator = SimpleNamespace(
+        module_info={"model": model, "firmware": firmware, "module": "M10200"}
+    )
+    entry = SimpleNamespace(
+        data={"host": "192.168.1.10", "port": 14431},
+        runtime_data=SimpleNamespace(coordinator=lambda serial: coordinator),
+    )
+    flow._get_entry = lambda: entry
+    flow._get_reconfigure_subentry = lambda: subentry
+    flow.async_update_and_abort = Mock()
+
+    menu = await flow.async_step_reconfigure()
+    assert menu["type"] == FlowResultType.MENU
+    assert menu["menu_options"] == ["settings", "commission", "restore"]
+    assert menu["description_placeholders"] == {"address": address}
+    assert (await flow.async_step_commission())["step_id"] == "mode"
+    assert (await flow.async_step_restore())["step_id"] == "restore"
+
+    form = await flow.async_step_settings()
+    assert form["step_id"] == (
+        "settings" if supported else "settings_control_unavailable"
+    )
+    serialized = _BaseFlowManagerView(None)._prepare_result_json(form)
+    control = next(
+        field for field in serialized["data_schema"] if field["name"] == "control"
+    )
+    assert control["selector"] == {"boolean": {"read_only": not supported}}
+
+    settings = {"relay": True, "relay_host": "8.209.116.72", "relay_port": 14431}
+    submit = getattr(flow, f"async_step_{form['step_id']}")
+    await submit({**settings, "control": True})
+    if supported:
+        settings["control"] = True
+    flow.async_update_and_abort.assert_called_once_with(
+        entry, subentry, data_updates=settings
+    )

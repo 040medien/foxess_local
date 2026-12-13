@@ -49,7 +49,7 @@
       "entry_type": "Wechselrichter",
       "initiate_flow": {
         "user": "Wechselrichter hinzufügen",
-        "reconfigure": "Wechselrichter neu konfigurieren"
+        "reconfigure": "Wechselrichter konfigurieren"
       },
       "step": {
         "user": {
@@ -97,29 +97,41 @@
           }
         },
         "restore": {
-          "title": "Endpunkt wiederherstellen",
-          "description": "Gib den vorherigen Endpunkt ein und prüfe dessen Listener auf eine neue Anmeldung.",
+          "title": "Wechselrichter-Endpunkt wechseln",
+          "description": "Übernimm die voreingestellte IPv4-Adresse und den Port, um den FoxCloud-Endpunkt wiederherzustellen, oder gib ein anderes Ziel ein. Dabei ändert sich nur der Endpunkt. Die WLAN-Einstellungen bleiben erhalten.",
           "data": {
-            "host": "Home Assistant LAN-IPv4",
-            "port": "Listener-TCP-Port"
+            "host": "IPv4-Adresse des Ziels",
+            "port": "TCP-Port des Ziels"
           }
         },
         "reconfigure": {
-          "title": "Wechselrichter neu konfigurieren",
-          "description": "Wähle eine Aktion aus.",
-          "data": {
-            "action": "Aktion",
-            "address": "Bluetooth-Adresse des Wechselrichters"
+          "title": "Wechselrichter konfigurieren",
+          "description": "Bluetooth-Adresse: {address}",
+          "menu_options": {
+            "settings": "Wechselrichter-Optionen",
+            "commission": "WLAN und Endpunkt",
+            "restore": "Wechselrichter-Endpunkt wechseln"
           }
         },
         "settings": {
           "title": "Wechselrichter-Optionen",
-          "description": "Das Relay nutzt Zertifikats-Pinning. Das Schreiben der Wirkleistungsbegrenzung erfordert unterstützte Firmware.",
           "data": {
-            "relay": "An FoxCloud weiterleiten",
+            "relay": "Datenaustausch mit FoxCloud",
             "relay_host": "FoxCloud-Host",
             "relay_port": "FoxCloud-Port",
             "control": "Wirkleistungsbegrenzung aktivieren"
+          }
+        },
+        "settings_control_unavailable": {
+          "title": "Wechselrichter-Optionen",
+          "data": {
+            "relay": "Datenaustausch mit FoxCloud",
+            "relay_host": "FoxCloud-Host",
+            "relay_port": "FoxCloud-Port",
+            "control": "Wirkleistungsbegrenzung aktivieren"
+          },
+          "data_description": {
+            "control": "Nur mit Wechselrichter-Firmware ab Version 1.80 unterstützt."
           }
         }
       },
@@ -127,8 +139,7 @@
         "no_devices": "Kein über Bluetooth verbindbarer FoxESS-Wechselrichter gefunden.",
         "ble_failed": "Bluetooth-Einrichtung fehlgeschlagen.",
         "invalid_credentials": "Prüfe die Länge von WLAN-Name und Passwort.",
-        "invalid_ipv4": "Gib eine gültige LAN-IPv4-Adresse ein.",
-        "logger_not_connectable": "Home Assistant konnte unter dieser Adresse kein verbindbares Signal finden."
+        "invalid_ipv4": "Gib eine gültige LAN-IPv4-Adresse ein."
       },
       "abort": {
         "hub_unavailable": "Der FoxESS Local Listener ist nicht verfügbar.",
@@ -148,14 +159,7 @@
       "options": {
         "wait": "Erneut auf Wechselrichter-Anmeldung warten",
         "edit": "Endpunkt bearbeiten und erneut senden",
-        "restore": "Vorherigen Endpunkt wiederherstellen"
-      }
-    },
-    "reconfigure_action": {
-      "options": {
-        "options": "Wechselrichter-Optionen bearbeiten",
-        "commission": "Endpunkt oder WLAN neu einrichten",
-        "restore": "Vorherigen Endpunkt wiederherstellen"
+        "restore": "Wechselrichter-Endpunkt wechseln"
       }
     }
   },

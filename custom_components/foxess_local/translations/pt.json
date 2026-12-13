@@ -47,7 +47,7 @@
       "entry_type": "Inversor",
       "initiate_flow": {
         "user": "Adicionar inversor",
-        "reconfigure": "Reconfigurar inversor"
+        "reconfigure": "Configurar inversor"
       },
       "step": {
         "user": {
@@ -95,29 +95,41 @@
           }
         },
         "restore": {
-          "title": "Restaurar ponto de extremidade",
-          "description": "Introduza o ponto de extremidade anterior e verifique o respetivo servidor para um novo início de sessão.",
+          "title": "Alterar o destino do inversor",
+          "description": "Mantenha o servidor e a porta padrão para voltar a enviar dados ao FoxCloud ou informe outro destino. Apenas o destino muda e as configurações de Wi-Fi são mantidas.",
           "data": {
-            "host": "IPv4 LAN do Home Assistant",
-            "port": "Porta TCP de escuta"
+            "host": "Endereço IPv4 de destino",
+            "port": "Porta TCP de destino"
           }
         },
         "reconfigure": {
-          "title": "Reconfigurar inversor",
-          "description": "Escolha uma ação.",
-          "data": {
-            "action": "Ação",
-            "address": "Endereço Bluetooth do inversor"
+          "title": "Configurar inversor",
+          "description": "Endereço Bluetooth: {address}",
+          "menu_options": {
+            "settings": "Opções do inversor",
+            "commission": "Wi-Fi e destino",
+            "restore": "Alterar o destino do inversor"
           }
         },
         "settings": {
           "title": "Opções do inversor",
-          "description": "O retransmissor utiliza fixação de certificado. A escrita do limite de potência ativa requer firmware compatível.",
           "data": {
-            "relay": "Retransmitir para o FoxCloud",
+            "relay": "Troca de dados com o FoxCloud",
             "relay_host": "Host FoxCloud",
             "relay_port": "Porta FoxCloud",
             "control": "Ativar controlo do limite de potência ativa"
+          }
+        },
+        "settings_control_unavailable": {
+          "title": "Opções do inversor",
+          "data": {
+            "relay": "Troca de dados com o FoxCloud",
+            "relay_host": "Host FoxCloud",
+            "relay_port": "Porta FoxCloud",
+            "control": "Ativar controlo do limite de potência ativa"
+          },
+          "data_description": {
+            "control": "Compatível apenas com a versão 1.80 ou posterior do firmware do inversor."
           }
         }
       },
@@ -125,8 +137,7 @@
         "no_devices": "Nenhum inversor FoxESS conectável por Bluetooth encontrado.",
         "ble_failed": "O comissionamento por Bluetooth falhou.",
         "invalid_credentials": "Verifique o comprimento do nome da rede Wi-Fi e da palavra-passe.",
-        "invalid_ipv4": "Introduza um endereço IPv4 LAN válido.",
-        "logger_not_connectable": "O Home Assistant não encontrou nenhum anúncio conectável nesse endereço."
+        "invalid_ipv4": "Introduza um endereço IPv4 LAN válido."
       },
       "abort": {
         "hub_unavailable": "O servidor de escuta FoxESS Local está indisponível.",
@@ -146,14 +157,7 @@
       "options": {
         "wait": "Aguardar ligação do inversor novamente",
         "edit": "Editar ponto de extremidade e reenviar",
-        "restore": "Restaurar ponto de extremidade anterior"
-      }
-    },
-    "reconfigure_action": {
-      "options": {
-        "options": "Editar opções do inversor",
-        "commission": "Recomissionar ponto de extremidade ou Wi-Fi",
-        "restore": "Restaurar ponto de extremidade anterior"
+        "restore": "Alterar o destino do inversor"
       }
     }
   },

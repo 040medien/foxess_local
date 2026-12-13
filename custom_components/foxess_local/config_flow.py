@@ -19,6 +19,7 @@ from homeassistant.util.yaml.loader import YamlTypeError, load_yaml_dict
 from .const import DEFAULT_PORT, DEFAULT_TLS_LOGIN_TIMEOUT, DOMAIN, INVERTER
 from .foxess_core.ble_client import BleSession
 from .foxess_core.ble_protocol import ProvisioningError, make_set_credentials
+from .foxess_core.local_control import supports_active_power_limit
 from .foxess_core.server import RelayConfig
 
 _LOGGER = logging.getLogger(__name__)
@@ -241,8 +242,12 @@ class FoxessInverterSubentryFlowHandler(ConfigSubentryFlow):
 
     @asynccontextmanager
     async def _async_ble(self):
-        device = bluetooth.async_ble_device_from_address(
-            self.hass, self._address, connectable=True
+        device = (
+            bluetooth.async_ble_device_from_address(
+                self.hass, self._address, connectable=True
+            )
+            if self._address
+            else None
         )
         if device is None:
             raise ProvisioningError("logger is not connectable")
@@ -450,49 +455,31 @@ class FoxessInverterSubentryFlowHandler(ConfigSubentryFlow):
         )
         self._host = self._get_entry().data[CONF_HOST]
         self._port = self._get_entry().data[CONF_PORT]
-        errors = {}
-        if user_input:
-            action = user_input["action"]
-            if action == "options":
-                return await self.async_step_settings()
-            address = user_input.get("address", "").strip().upper() or self._address
-            if (
-                not address
-                or bluetooth.async_ble_device_from_address(
-                    self.hass, address, connectable=True
-                )
-                is None
-            ):
-                errors["address"] = "logger_not_connectable"
-            else:
-                self._address = address
-                if action == "restore":
-                    return await self.async_step_restore()
-                return await self.async_step_mode()
-        return self.async_show_form(
+        return self.async_show_menu(
             step_id="reconfigure",
-            errors=errors,
-            data_schema=vol.Schema(
-                {
-                    vol.Required("action", default="options"): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=["options", "commission", "restore"],
-                            translation_key="reconfigure_action",
-                        )
-                    ),
-                    vol.Optional("address", default=self._address or ""): str,
-                }
-            ),
+            menu_options=["settings", "commission", "restore"],
+            description_placeholders={"address": self._address or "—"},
         )
 
+    async def async_step_commission(self, user_input=None):
+        return await self.async_step_mode()
+
     async def async_step_settings(self, user_input=None):
-        if user_input:
-            return self.async_update_and_abort(
-                self._get_entry(), self._subentry, data_updates=user_input
-            )
+        entry = self._get_entry()
         data = self._subentry.data
+        info = entry.runtime_data.coordinator(self._serial).module_info
+        control_supported = supports_active_power_limit(
+            info.get("model", ""), info.get("firmware", "")
+        )
+        if user_input is not None:
+            updates = dict(user_input)
+            if not control_supported:
+                updates.pop("control", None)
+            return self.async_update_and_abort(
+                entry, self._subentry, data_updates=updates
+            )
         return self.async_show_form(
-            step_id="settings",
+            step_id="settings" if control_supported else "settings_control_unavailable",
             data_schema=vol.Schema(
                 {
                     vol.Required("relay", default=data.get("relay", False)): bool,
@@ -502,7 +489,17 @@ class FoxessInverterSubentryFlowHandler(ConfigSubentryFlow):
                     vol.Required(
                         "relay_port", default=data.get("relay_port", RelayConfig.port)
                     ): _PORT,
-                    vol.Required("control", default=data.get("control", False)): bool,
+                    vol.Optional(
+                        "control",
+                        default=control_supported and data.get("control", False),
+                    ): selector.BooleanSelector({"read_only": not control_supported}),
                 }
             ),
         )
+
+    async def async_step_settings_control_unavailable(self, user_input=None):
+        if user_input is not None:
+            user_input = {
+                key: value for key, value in user_input.items() if key != "control"
+            }
+        return await self.async_step_settings(user_input)
