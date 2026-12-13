@@ -8,10 +8,11 @@ FoxESS Local is an independent community project with no affiliation with Fox ES
 
 ## How does this work?
 
-The inverter's Wi-Fi data logger normally sends readings to FoxCloud. During
-setup, Home Assistant uses Bluetooth to tell the logger to send its readings
-to Home Assistant's LAN address instead. The logger then pushes readings over
-Wi-Fi, and FoxESS Local turns them into Home Assistant entities.
+The inverter's integrated Wi-Fi data logger module normally sends readings to
+FoxCloud. During initial setup, Home Assistant uses Bluetooth to configure the
+module with Home Assistant's LAN address. From then on, the module sends readings
+directly to Home Assistant over Wi-Fi. FoxESS Local turns those readings into
+Home Assistant entities.
 
 With **Data exchange with FoxCloud** enabled, FoxESS Local relays traffic in
 both directions so the logger can still communicate with FoxCloud. If FoxCloud
