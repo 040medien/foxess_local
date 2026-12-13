@@ -1,0 +1,266 @@
+{
+  "title": "FoxESS Local",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Set up FoxESS Local",
+        "description": "Reserve the Home Assistant IPv4 address in your router. The inverter needs to reach this address and TCP port.",
+        "data": {
+          "host": "Home Assistant LAN IPv4",
+          "port": "Listener TCP port"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the listener",
+        "description": "Re-point your inverters if the listener address or port changes.",
+        "data": {
+          "host": "Home Assistant LAN IPv4",
+          "port": "Listener TCP port"
+        }
+      },
+      "confirm_inverter": {
+        "submit": "Save choice",
+        "title": "Approve inverter",
+        "description": "Inverter {serial} connected from {ip}.",
+        "data": {
+          "approve": "Approve this inverter"
+        }
+      }
+    },
+    "error": {
+      "cannot_bind": "Home Assistant could not bind the listener port.",
+      "invalid_ipv4": "Enter a valid LAN IPv4 address."
+    },
+    "abort": {
+      "hub_unavailable": "The FoxESS Local listener is unavailable.",
+      "already_configured": "FoxESS Local is already configured.",
+      "inverter_already_configured": "This inverter is already configured.",
+      "restore_submitted": "The endpoint was sent over Bluetooth. Check the destination for a new login.",
+      "invalid_device": "The Bluetooth advertisement has an invalid inverter name.",
+      "use_inverter_subentry": "Open FoxESS Local and use Add inverter.",
+      "inverter_approved": "Inverter approved.",
+      "inverter_setup_in_progress": "This inverter is already being set up. Continue in the Add inverter dialog.",
+      "inverter_ignored": "Inverter ignored."
+    }
+  },
+  "config_subentries": {
+    "inverter": {
+      "entry_type": "Inverter",
+      "initiate_flow": {
+        "user": "Add inverter",
+        "reconfigure": "Reconfigure inverter"
+      },
+      "step": {
+        "user": {
+          "title": "Choose an inverter",
+          "description": "Select an inverter connectable over Bluetooth.",
+          "data": {
+            "device": "Inverter"
+          }
+        },
+        "mode": {
+          "title": "Commission inverter",
+          "description": "Choose endpoint-only for an inverter already on Wi-Fi, and confirm your Home Assistant IPv4 address and TCP port. Enable the reset option to restore the factory default FoxCloud endpoint instead.",
+          "data": {
+            "mode": "Commissioning mode",
+            "host": "Home Assistant LAN IPv4",
+            "port": "Listener TCP port",
+            "reset_factory": "Reset endpoint to factory default (FoxCloud)"
+          }
+        },
+        "wifi": {
+          "title": "Connect to Wi-Fi",
+          "description": "Discovered networks: {networks}. You can also enter the SSID manually.",
+          "data": {
+            "ssid": "Network name",
+            "passphrase": "Wi-Fi passphrase"
+          }
+        },
+        "retry": {
+          "title": "Retry Bluetooth",
+          "description": "Move the inverter in range of an active Bluetooth adapter or proxy and try again."
+        },
+        "recover": {
+          "title": "Waiting for inverter login",
+          "description": "Bluetooth submission succeeded. Check that the inverter can reach {host}:{port}, including firewall rules and VLAN routing.",
+          "data": {
+            "action": "Recovery action"
+          }
+        },
+        "edit_endpoint": {
+          "title": "Edit endpoint",
+          "description": "Use the IPv4 address and TCP port reachable from the inverter.",
+          "data": {
+            "host": "Home Assistant LAN IPv4",
+            "port": "Listener TCP port"
+          }
+        },
+        "restore": {
+          "title": "Restore endpoint",
+          "description": "Enter the previous endpoint and check its listener for a new login.",
+          "data": {
+            "host": "Home Assistant LAN IPv4",
+            "port": "Listener TCP port"
+          }
+        },
+        "reconfigure": {
+          "title": "Reconfigure inverter",
+          "description": "Choose an action.",
+          "data": {
+            "action": "Action",
+            "address": "Inverter Bluetooth address"
+          }
+        },
+        "settings": {
+          "title": "Inverter options",
+          "description": "Relay uses certificate pinning. Power limit writes require supported firmware.",
+          "data": {
+            "relay": "Relay to FoxCloud",
+            "relay_host": "FoxCloud host",
+            "relay_port": "FoxCloud port",
+            "control": "Enable active power limit control"
+          }
+        }
+      },
+      "error": {
+        "no_devices": "No FoxESS inverter connectable over Bluetooth was found.",
+        "ble_failed": "Bluetooth commissioning failed.",
+        "invalid_credentials": "Check the Wi-Fi network name and passphrase lengths.",
+        "invalid_ipv4": "Enter a valid LAN IPv4 address.",
+        "logger_not_connectable": "Home Assistant could not find a connectable advertisement at that address."
+      },
+      "abort": {
+        "hub_unavailable": "The FoxESS Local listener is unavailable.",
+        "already_configured": "This inverter is already configured.",
+        "restore_submitted": "The endpoint was sent over Bluetooth. Check the destination for a new login."
+      }
+    }
+  },
+  "selector": {
+    "commissioning_mode": {
+      "options": {
+        "endpoint": "Endpoint only",
+        "wifi": "Wi-Fi and endpoint"
+      }
+    },
+    "recovery_action": {
+      "options": {
+        "wait": "Wait for inverter login again",
+        "edit": "Edit endpoint and resend",
+        "restore": "Restore previous endpoint"
+      }
+    },
+    "reconfigure_action": {
+      "options": {
+        "options": "Edit inverter options",
+        "commission": "Re-commission endpoint or Wi-Fi",
+        "restore": "Restore previous endpoint"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "r_power_w": {
+        "name": "AC power"
+      },
+      "export_power_w": {
+        "name": "AC export"
+      },
+      "r_voltage_v": {
+        "name": "AC voltage"
+      },
+      "r_current_a": {
+        "name": "AC current"
+      },
+      "r_frequency_hz": {
+        "name": "AC frequency"
+      },
+      "pv_power_w": {
+        "name": "Total PV power"
+      },
+      "inverter_temperature_c": {
+        "name": "Inverter temperature"
+      },
+      "operating_state": {
+        "name": "Operating state"
+      },
+      "pv1_power_w": {
+        "name": "PV1 power"
+      },
+      "pv1_voltage_v": {
+        "name": "PV1 voltage"
+      },
+      "pv1_current_a": {
+        "name": "PV1 current"
+      },
+      "pv2_power_w": {
+        "name": "PV2 power"
+      },
+      "pv2_voltage_v": {
+        "name": "PV2 voltage"
+      },
+      "pv2_current_a": {
+        "name": "PV2 current"
+      },
+      "pv3_power_w": {
+        "name": "PV3 power"
+      },
+      "pv3_voltage_v": {
+        "name": "PV3 voltage"
+      },
+      "pv3_current_a": {
+        "name": "PV3 current"
+      },
+      "pv4_power_w": {
+        "name": "PV4 power"
+      },
+      "pv4_voltage_v": {
+        "name": "PV4 voltage"
+      },
+      "pv4_current_a": {
+        "name": "PV4 current"
+      },
+      "generation_kwh": {
+        "name": "Lifetime generation"
+      },
+      "export_total_kwh": {
+        "name": "Lifetime grid export"
+      },
+      "mesh_role": {
+        "name": "Mesh role"
+      },
+      "mesh_root_serial": {
+        "name": "Mesh root serial"
+      },
+      "last_telemetry_seen": {
+        "name": "Last telemetry seen"
+      },
+      "relay_status": {
+        "name": "Relay status"
+      },
+      "last_fault_code": {
+        "name": "Last fault code"
+      },
+      "last_fault_message": {
+        "name": "Last fault message"
+      },
+      "last_fault_timestamp": {
+        "name": "Last fault timestamp"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Connected"
+      },
+      "fault_active": {
+        "name": "Fault active"
+      }
+    },
+    "number": {
+      "active_power_limit": {
+        "name": "Active power limit"
+      }
+    }
+  }
+}

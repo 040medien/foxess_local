@@ -1,0 +1,9 @@
+"""FoxESS Local configuration constants."""
+
+DOMAIN = "foxess_local"
+DEFAULT_PORT = 14431
+DEFAULT_STALENESS_SECONDS = 300
+DEFAULT_TLS_LOGIN_TIMEOUT = 60
+DEFAULT_FOXCLOUD_FALLBACK_HOST = "8.209.116.72"
+STORAGE_KEY_TLS = "foxess_local_tls"
+INVERTER = "inverter"

@@ -1,0 +1,264 @@
+{
+  "title": "FoxESS Local",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Configurar FoxESS Local",
+        "description": "Reserva la dirección IPv4 de Home Assistant en tu router. El inversor debe poder alcanzar esta dirección y puerto TCP.",
+        "data": {
+          "host": "IPv4 LAN de Home Assistant",
+          "port": "Puerto TCP de escucha"
+        }
+      },
+      "reconfigure": {
+        "title": "Cambiar el servidor de escucha",
+        "description": "Vuelve a apuntar tus inversores si cambia la dirección o el puerto de escucha.",
+        "data": {
+          "host": "IPv4 LAN de Home Assistant",
+          "port": "Puerto TCP de escucha"
+        }
+      },
+      "confirm_inverter": {
+        "title": "Aprobar inversor",
+        "description": "El inversor {serial} se conectó desde {ip}.",
+        "data": {
+          "approve": "Aprobar este inversor"
+        }
+      }
+    },
+    "error": {
+      "cannot_bind": "Home Assistant no pudo abrir el puerto de escucha.",
+      "invalid_ipv4": "Introduce una dirección IPv4 LAN válida."
+    },
+    "abort": {
+      "hub_unavailable": "El servidor de escucha de FoxESS Local no está disponible.",
+      "already_configured": "FoxESS Local ya está configurado.",
+      "inverter_already_configured": "Este inversor ya está configurado.",
+      "restore_submitted": "El punto final se envió por Bluetooth. Comprueba el destino para ver un nuevo inicio de sesión.",
+      "invalid_device": "El anuncio Bluetooth tiene un nombre de inversor no válido.",
+      "use_inverter_subentry": "Abre FoxESS Local y usa Añadir inversor.",
+      "inverter_approved": "Inversor aprobado.",
+      "inverter_ignored": "Inversor ignorado."
+    }
+  },
+  "config_subentries": {
+    "inverter": {
+      "entry_type": "Inversor",
+      "initiate_flow": {
+        "user": "Añadir inversor",
+        "reconfigure": "Reconfigurar inversor"
+      },
+      "step": {
+        "user": {
+          "title": "Elegir un inversor",
+          "description": "Selecciona un inversor conectable por Bluetooth.",
+          "data": {
+            "device": "Inversor"
+          }
+        },
+        "mode": {
+          "title": "Poner en marcha el inversor",
+          "description": "Elige Solo punto final para un inversor que ya está en tu Wi-Fi y confirma la dirección IPv4 y el puerto TCP de Home Assistant. Marca la opción de restablecimiento para restaurar el punto final de fábrica (FoxCloud).",
+          "data": {
+            "mode": "Modo de puesta en marcha",
+            "host": "IPv4 LAN de Home Assistant",
+            "port": "Puerto TCP de escucha",
+            "reset_factory": "Restablecer punto final de fábrica (FoxCloud)"
+          }
+        },
+        "wifi": {
+          "title": "Conectar al Wi-Fi",
+          "description": "Redes detectadas: {networks}. También puedes introducir el SSID manualmente.",
+          "data": {
+            "ssid": "Nombre de la red",
+            "passphrase": "Contraseña Wi-Fi"
+          }
+        },
+        "retry": {
+          "title": "Reintentar Bluetooth",
+          "description": "Acerca el inversor a un adaptador o proxy Bluetooth activo e inténtalo de nuevo."
+        },
+        "recover": {
+          "title": "Esperando conexión del inversor",
+          "description": "El envío por Bluetooth se realizó correctamente. Comprueba que el inversor puede alcanzar {host}:{port}, incluidas las reglas de firewall y el enrutamiento VLAN.",
+          "data": {
+            "action": "Acción de recuperación"
+          }
+        },
+        "edit_endpoint": {
+          "title": "Editar punto final",
+          "description": "Usa la dirección IPv4 y el puerto TCP accesibles desde el inversor.",
+          "data": {
+            "host": "IPv4 LAN de Home Assistant",
+            "port": "Puerto TCP de escucha"
+          }
+        },
+        "restore": {
+          "title": "Restaurar punto final",
+          "description": "Introduce el punto final anterior y comprueba su servidor para ver un nuevo inicio de sesión.",
+          "data": {
+            "host": "IPv4 LAN de Home Assistant",
+            "port": "Puerto TCP de escucha"
+          }
+        },
+        "reconfigure": {
+          "title": "Reconfigurar inversor",
+          "description": "Elige una acción.",
+          "data": {
+            "action": "Acción",
+            "address": "Dirección Bluetooth del inversor"
+          }
+        },
+        "settings": {
+          "title": "Opciones del inversor",
+          "description": "El relé utiliza fijación de certificado. La escritura del límite de potencia activa requiere firmware compatible.",
+          "data": {
+            "relay": "Reenviar a FoxCloud",
+            "relay_host": "Host de FoxCloud",
+            "relay_port": "Puerto de FoxCloud",
+            "control": "Habilitar control de límite de potencia activa"
+          }
+        }
+      },
+      "error": {
+        "no_devices": "No se encontró ningún inversor FoxESS conectable por Bluetooth.",
+        "ble_failed": "Error en la puesta en marcha por Bluetooth.",
+        "invalid_credentials": "Comprueba la longitud del nombre de red Wi-Fi y la contraseña.",
+        "invalid_ipv4": "Introduce una dirección IPv4 LAN válida.",
+        "logger_not_connectable": "Home Assistant no encontró ningún anuncio conectable en esa dirección."
+      },
+      "abort": {
+        "hub_unavailable": "El servidor de escucha de FoxESS Local no está disponible.",
+        "already_configured": "Este inversor ya está configurado.",
+        "restore_submitted": "El punto final se envió por Bluetooth. Comprueba el destino para ver un nuevo inicio de sesión."
+      }
+    }
+  },
+  "selector": {
+    "commissioning_mode": {
+      "options": {
+        "endpoint": "Solo punto final",
+        "wifi": "Wi-Fi y punto final"
+      }
+    },
+    "recovery_action": {
+      "options": {
+        "wait": "Esperar de nuevo la conexión del inversor",
+        "edit": "Editar punto final y reenviar",
+        "restore": "Restaurar punto final anterior"
+      }
+    },
+    "reconfigure_action": {
+      "options": {
+        "options": "Editar opciones del inversor",
+        "commission": "Reconfigurar punto final o Wi-Fi",
+        "restore": "Restaurar punto final anterior"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "r_power_w": {
+        "name": "Potencia AC"
+      },
+      "export_power_w": {
+        "name": "Exportación AC"
+      },
+      "r_voltage_v": {
+        "name": "Tensión AC"
+      },
+      "r_current_a": {
+        "name": "Corriente AC"
+      },
+      "r_frequency_hz": {
+        "name": "Frecuencia AC"
+      },
+      "pv_power_w": {
+        "name": "Potencia PV total"
+      },
+      "inverter_temperature_c": {
+        "name": "Temperatura del inversor"
+      },
+      "operating_state": {
+        "name": "Estado de funcionamiento"
+      },
+      "pv1_power_w": {
+        "name": "Potencia PV1"
+      },
+      "pv1_voltage_v": {
+        "name": "Tensión PV1"
+      },
+      "pv1_current_a": {
+        "name": "Corriente PV1"
+      },
+      "pv2_power_w": {
+        "name": "Potencia PV2"
+      },
+      "pv2_voltage_v": {
+        "name": "Tensión PV2"
+      },
+      "pv2_current_a": {
+        "name": "Corriente PV2"
+      },
+      "pv3_power_w": {
+        "name": "Potencia PV3"
+      },
+      "pv3_voltage_v": {
+        "name": "Tensión PV3"
+      },
+      "pv3_current_a": {
+        "name": "Corriente PV3"
+      },
+      "pv4_power_w": {
+        "name": "Potencia PV4"
+      },
+      "pv4_voltage_v": {
+        "name": "Tensión PV4"
+      },
+      "pv4_current_a": {
+        "name": "Corriente PV4"
+      },
+      "generation_kwh": {
+        "name": "Generación total"
+      },
+      "export_total_kwh": {
+        "name": "Exportación total a la red"
+      },
+      "mesh_role": {
+        "name": "Rol mesh"
+      },
+      "mesh_root_serial": {
+        "name": "Serie raíz mesh"
+      },
+      "last_telemetry_seen": {
+        "name": "Última telemetría recibida"
+      },
+      "relay_status": {
+        "name": "Estado del relé"
+      },
+      "last_fault_code": {
+        "name": "Último código de fallo"
+      },
+      "last_fault_message": {
+        "name": "Último mensaje de fallo"
+      },
+      "last_fault_timestamp": {
+        "name": "Marca temporal del último fallo"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Conectado"
+      },
+      "fault_active": {
+        "name": "Fallo activo"
+      }
+    },
+    "number": {
+      "active_power_limit": {
+        "name": "Límite de potencia activa"
+      }
+    }
+  }
+}

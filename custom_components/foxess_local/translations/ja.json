@@ -1,0 +1,264 @@
+{
+  "title": "FoxESS Local",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "FoxESS Local をセットアップ",
+        "description": "ルーターで Home Assistant の IPv4 アドレスを固定してください。インバーターがこのアドレスと TCP ポートに接続できる必要があります。",
+        "data": {
+          "host": "Home Assistant の LAN IPv4",
+          "port": "リスナー TCP ポート"
+        }
+      },
+      "reconfigure": {
+        "title": "リスナーを変更",
+        "description": "リスナーのアドレスまたはポートを変更した場合は、インバーターの接続先を再設定してください。",
+        "data": {
+          "host": "Home Assistant の LAN IPv4",
+          "port": "リスナー TCP ポート"
+        }
+      },
+      "confirm_inverter": {
+        "title": "インバーターを承認",
+        "description": "インバーター {serial} が {ip} から接続しました。",
+        "data": {
+          "approve": "このインバーターを承認する"
+        }
+      }
+    },
+    "error": {
+      "cannot_bind": "Home Assistant はリスナーポートをバインドできませんでした。",
+      "invalid_ipv4": "有効な LAN IPv4 アドレスを入力してください。"
+    },
+    "abort": {
+      "hub_unavailable": "FoxESS Local リスナーが利用できません。",
+      "already_configured": "FoxESS Local は既に設定されています。",
+      "inverter_already_configured": "このインバーターは既に設定されています。",
+      "restore_submitted": "Bluetooth 経由でエンドポイントを送信しました。送信先で新しいログインを確認してください。",
+      "invalid_device": "Bluetooth アドバタイズメントのインバーター名が無効です。",
+      "use_inverter_subentry": "FoxESS Local を開き、「インバーターを追加」を使用してください。",
+      "inverter_approved": "インバーターを承認しました。",
+      "inverter_ignored": "インバーターを無視しました。"
+    }
+  },
+  "config_subentries": {
+    "inverter": {
+      "entry_type": "インバーター",
+      "initiate_flow": {
+        "user": "インバーターを追加",
+        "reconfigure": "インバーターを再設定"
+      },
+      "step": {
+        "user": {
+          "title": "インバーターを選択",
+          "description": "Bluetooth で接続可能なインバーターを選択してください。",
+          "data": {
+            "device": "インバーター"
+          }
+        },
+        "mode": {
+          "title": "インバーターを初期設定",
+          "description": "既に Wi-Fi に接続済みのインバーターには「エンドポイントのみ」を選択し、Home Assistant の IPv4 アドレスと TCP ポートを確認してください。工場出荷時の設定（FoxCloud）に戻す場合は、リセットオプションを有効にしてください。",
+          "data": {
+            "mode": "初期設定モード",
+            "host": "Home Assistant の LAN IPv4",
+            "port": "リスナー TCP ポート",
+            "reset_factory": "エンドポイントを工場出荷時設定にリセット (FoxCloud)"
+          }
+        },
+        "wifi": {
+          "title": "Wi-Fi に接続",
+          "description": "検出されたネットワーク: {networks}。SSID を手動で入力することもできます。",
+          "data": {
+            "ssid": "ネットワーク名 (SSID)",
+            "passphrase": "Wi-Fi パスフレーズ"
+          }
+        },
+        "retry": {
+          "title": "Bluetooth を再試行",
+          "description": "インバーターをアクティブな Bluetooth アダプターまたはプロキシの範囲内に移動して再試行してください。"
+        },
+        "recover": {
+          "title": "インバーターのログイン待機中",
+          "description": "Bluetooth 送信は成功しました。ファイアウォールや VLAN ルーティングを含め、インバーターが {host}:{port} に到達できるか確認してください。",
+          "data": {
+            "action": "リカバリー操作"
+          }
+        },
+        "edit_endpoint": {
+          "title": "エンドポイントを編集",
+          "description": "インバーターから到達可能な IPv4 アドレスと TCP ポートを指定してください。",
+          "data": {
+            "host": "Home Assistant の LAN IPv4",
+            "port": "リスナー TCP ポート"
+          }
+        },
+        "restore": {
+          "title": "エンドポイントを復元",
+          "description": "以前のエンドポイントを入力し、そのリスナーで新しいログインを確認してください。",
+          "data": {
+            "host": "Home Assistant の LAN IPv4",
+            "port": "リスナー TCP ポート"
+          }
+        },
+        "reconfigure": {
+          "title": "インバーターを再設定",
+          "description": "操作を選択してください。",
+          "data": {
+            "action": "操作",
+            "address": "インバーターの Bluetooth アドレス"
+          }
+        },
+        "settings": {
+          "title": "インバーターオプション",
+          "description": "リレーは証明書ピンニングを使用します。有効電力制限の書き込みには対応ファームウェアが必要です。",
+          "data": {
+            "relay": "FoxCloud にリレー",
+            "relay_host": "FoxCloud ホスト",
+            "relay_port": "FoxCloud ポート",
+            "control": "有効電力制限制御を有効にする"
+          }
+        }
+      },
+      "error": {
+        "no_devices": "Bluetooth で接続可能な FoxESS インバーターが見つかりませんでした。",
+        "ble_failed": "Bluetooth 初期設定に失敗しました。",
+        "invalid_credentials": "Wi-Fi ネットワーク名とパスフレーズの長さを確認してください。",
+        "invalid_ipv4": "有効な LAN IPv4 アドレスを入力してください。",
+        "logger_not_connectable": "Home Assistant はそのアドレスで接続可能なアドバタイズメントを見つけられませんでした。"
+      },
+      "abort": {
+        "hub_unavailable": "FoxESS Local リスナーが利用できません。",
+        "already_configured": "このインバーターは既に設定されています。",
+        "restore_submitted": "Bluetooth 経由でエンドポイントを送信しました。送信先で新しいログインを確認してください。"
+      }
+    }
+  },
+  "selector": {
+    "commissioning_mode": {
+      "options": {
+        "endpoint": "エンドポイントのみ",
+        "wifi": "Wi-Fi とエンドポイント"
+      }
+    },
+    "recovery_action": {
+      "options": {
+        "wait": "インバーターのログインを再度待つ",
+        "edit": "エンドポイントを編集して再送信",
+        "restore": "以前のエンドポイントを復元"
+      }
+    },
+    "reconfigure_action": {
+      "options": {
+        "options": "インバーターオプションを編集",
+        "commission": "エンドポイントまたは Wi-Fi を再設定",
+        "restore": "以前のエンドポイントを復元"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "r_power_w": {
+        "name": "AC 電力"
+      },
+      "export_power_w": {
+        "name": "AC 売電電力"
+      },
+      "r_voltage_v": {
+        "name": "AC 電圧"
+      },
+      "r_current_a": {
+        "name": "AC 電流"
+      },
+      "r_frequency_hz": {
+        "name": "AC 周波数"
+      },
+      "pv_power_w": {
+        "name": "合計 PV 電力"
+      },
+      "inverter_temperature_c": {
+        "name": "インバーター温度"
+      },
+      "operating_state": {
+        "name": "動作状態"
+      },
+      "pv1_power_w": {
+        "name": "PV1 電力"
+      },
+      "pv1_voltage_v": {
+        "name": "PV1 電圧"
+      },
+      "pv1_current_a": {
+        "name": "PV1 電流"
+      },
+      "pv2_power_w": {
+        "name": "PV2 電力"
+      },
+      "pv2_voltage_v": {
+        "name": "PV2 電圧"
+      },
+      "pv2_current_a": {
+        "name": "PV2 電流"
+      },
+      "pv3_power_w": {
+        "name": "PV3 電力"
+      },
+      "pv3_voltage_v": {
+        "name": "PV3 電圧"
+      },
+      "pv3_current_a": {
+        "name": "PV3 電流"
+      },
+      "pv4_power_w": {
+        "name": "PV4 電力"
+      },
+      "pv4_voltage_v": {
+        "name": "PV4 電圧"
+      },
+      "pv4_current_a": {
+        "name": "PV4 電流"
+      },
+      "generation_kwh": {
+        "name": "累計発電量"
+      },
+      "export_total_kwh": {
+        "name": "累計系統売電量"
+      },
+      "mesh_role": {
+        "name": "メッシュ役割"
+      },
+      "mesh_root_serial": {
+        "name": "メッシュルートシリアル"
+      },
+      "last_telemetry_seen": {
+        "name": "最終テレメトリ受信"
+      },
+      "relay_status": {
+        "name": "リレー状態"
+      },
+      "last_fault_code": {
+        "name": "最新エラーコード"
+      },
+      "last_fault_message": {
+        "name": "最新エラーメッセージ"
+      },
+      "last_fault_timestamp": {
+        "name": "最新エラー日時"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "接続済み"
+      },
+      "fault_active": {
+        "name": "エラー発生中"
+      }
+    },
+    "number": {
+      "active_power_limit": {
+        "name": "有効電力制限"
+      }
+    }
+  }
+}

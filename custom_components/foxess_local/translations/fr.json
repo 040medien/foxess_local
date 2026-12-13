@@ -1,0 +1,264 @@
+{
+  "title": "FoxESS Local",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Configurer FoxESS Local",
+        "description": "Réservez l'adresse IPv4 de Home Assistant dans votre routeur. L'onduleur doit pouvoir joindre cette adresse et ce port TCP.",
+        "data": {
+          "host": "IPv4 LAN de Home Assistant",
+          "port": "Port TCP d'écoute"
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier le serveur d'écoute",
+        "description": "Redirigez vos onduleurs si l'adresse ou le port d'écoute change.",
+        "data": {
+          "host": "IPv4 LAN de Home Assistant",
+          "port": "Port TCP d'écoute"
+        }
+      },
+      "confirm_inverter": {
+        "title": "Approuver l'onduleur",
+        "description": "L'onduleur {serial} s'est connecté depuis {ip}.",
+        "data": {
+          "approve": "Approuver cet onduleur"
+        }
+      }
+    },
+    "error": {
+      "cannot_bind": "Home Assistant n'a pas pu ouvrir le port d'écoute.",
+      "invalid_ipv4": "Saisissez une adresse IPv4 LAN valide."
+    },
+    "abort": {
+      "hub_unavailable": "Le serveur d'écoute FoxESS Local est indisponible.",
+      "already_configured": "FoxESS Local est déjà configuré.",
+      "inverter_already_configured": "Cet onduleur est déjà configuré.",
+      "restore_submitted": "Le point de terminaison a été envoyé par Bluetooth. Vérifiez la destination pour une nouvelle connexion.",
+      "invalid_device": "L'annonce Bluetooth contient un nom d'onduleur invalide.",
+      "use_inverter_subentry": "Ouvrez FoxESS Local et utilisez Ajouter un onduleur.",
+      "inverter_approved": "Onduleur approuvé.",
+      "inverter_ignored": "Onduleur ignoré."
+    }
+  },
+  "config_subentries": {
+    "inverter": {
+      "entry_type": "Onduleur",
+      "initiate_flow": {
+        "user": "Ajouter un onduleur",
+        "reconfigure": "Reconfigurer l'onduleur"
+      },
+      "step": {
+        "user": {
+          "title": "Choisir un onduleur",
+          "description": "Sélectionnez un onduleur connectable via Bluetooth.",
+          "data": {
+            "device": "Onduleur"
+          }
+        },
+        "mode": {
+          "title": "Mettre en service l'onduleur",
+          "description": "Choisissez Point de terminaison uniquement pour un onduleur déjà connecté au Wi-Fi, puis confirmez l'adresse IPv4 et le port TCP de Home Assistant. Cochez l'option de réinitialisation pour rétablir le point de terminaison d'usine (FoxCloud).",
+          "data": {
+            "mode": "Mode de mise en service",
+            "host": "IPv4 LAN de Home Assistant",
+            "port": "Port TCP d'écoute",
+            "reset_factory": "Réinitialiser le point de terminaison par défaut (FoxCloud)"
+          }
+        },
+        "wifi": {
+          "title": "Connexion au Wi-Fi",
+          "description": "Réseaux détectés : {networks}. Vous pouvez aussi saisir le SSID manuellement.",
+          "data": {
+            "ssid": "Nom du réseau",
+            "passphrase": "Mot de passe Wi-Fi"
+          }
+        },
+        "retry": {
+          "title": "Réessayer le Bluetooth",
+          "description": "Rapprochez l'onduleur d'un adaptateur ou proxy Bluetooth actif et réessayez."
+        },
+        "recover": {
+          "title": "En attente de connexion de l'onduleur",
+          "description": "L'envoi Bluetooth a réussi. Vérifiez que l'onduleur peut joindre {host}:{port}, y compris les règles de pare-feu et le routage VLAN.",
+          "data": {
+            "action": "Action de récupération"
+          }
+        },
+        "edit_endpoint": {
+          "title": "Modifier le point de terminaison",
+          "description": "Utilisez une adresse IPv4 et un port TCP accessibles depuis l'onduleur.",
+          "data": {
+            "host": "IPv4 LAN de Home Assistant",
+            "port": "Port TCP d'écoute"
+          }
+        },
+        "restore": {
+          "title": "Restaurer le point de terminaison",
+          "description": "Saisissez le point de terminaison précédent et vérifiez son serveur d'écoute pour une nouvelle connexion.",
+          "data": {
+            "host": "IPv4 LAN de Home Assistant",
+            "port": "Port TCP d'écoute"
+          }
+        },
+        "reconfigure": {
+          "title": "Reconfigurer l'onduleur",
+          "description": "Choisissez une action.",
+          "data": {
+            "action": "Action",
+            "address": "Adresse Bluetooth de l'onduleur"
+          }
+        },
+        "settings": {
+          "title": "Options de l'onduleur",
+          "description": "Le relais utilise l'épinglage de certificat. La limitation de puissance active nécessite un firmware compatible.",
+          "data": {
+            "relay": "Relayer vers FoxCloud",
+            "relay_host": "Hôte FoxCloud",
+            "relay_port": "Port FoxCloud",
+            "control": "Activer le contrôle de la limite de puissance active"
+          }
+        }
+      },
+      "error": {
+        "no_devices": "Aucun onduleur FoxESS connectable via Bluetooth n'a été trouvé.",
+        "ble_failed": "Échec de la mise en service Bluetooth.",
+        "invalid_credentials": "Vérifiez la longueur du nom de réseau Wi-Fi et du mot de passe.",
+        "invalid_ipv4": "Saisissez une adresse IPv4 LAN valide.",
+        "logger_not_connectable": "Home Assistant n'a trouvé aucune annonce connectable à cette adresse."
+      },
+      "abort": {
+        "hub_unavailable": "Le serveur d'écoute FoxESS Local est indisponible.",
+        "already_configured": "Cet onduleur est déjà configuré.",
+        "restore_submitted": "Le point de terminaison a été envoyé par Bluetooth. Vérifiez la destination pour une nouvelle connexion."
+      }
+    }
+  },
+  "selector": {
+    "commissioning_mode": {
+      "options": {
+        "endpoint": "Point de terminaison uniquement",
+        "wifi": "Wi-Fi et point de terminaison"
+      }
+    },
+    "recovery_action": {
+      "options": {
+        "wait": "Attendre à nouveau la connexion de l'onduleur",
+        "edit": "Modifier le point de terminaison et renvoyer",
+        "restore": "Restaurer le point de terminaison précédent"
+      }
+    },
+    "reconfigure_action": {
+      "options": {
+        "options": "Modifier les options de l'onduleur",
+        "commission": "Reconfigurer le point de terminaison ou le Wi-Fi",
+        "restore": "Restaurer le point de terminaison précédent"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "r_power_w": {
+        "name": "Puissance AC"
+      },
+      "export_power_w": {
+        "name": "Exportation AC"
+      },
+      "r_voltage_v": {
+        "name": "Tension AC"
+      },
+      "r_current_a": {
+        "name": "Courant AC"
+      },
+      "r_frequency_hz": {
+        "name": "Fréquence AC"
+      },
+      "pv_power_w": {
+        "name": "Puissance PV totale"
+      },
+      "inverter_temperature_c": {
+        "name": "Température de l'onduleur"
+      },
+      "operating_state": {
+        "name": "État de fonctionnement"
+      },
+      "pv1_power_w": {
+        "name": "Puissance PV1"
+      },
+      "pv1_voltage_v": {
+        "name": "Tension PV1"
+      },
+      "pv1_current_a": {
+        "name": "Courant PV1"
+      },
+      "pv2_power_w": {
+        "name": "Puissance PV2"
+      },
+      "pv2_voltage_v": {
+        "name": "Tension PV2"
+      },
+      "pv2_current_a": {
+        "name": "Courant PV2"
+      },
+      "pv3_power_w": {
+        "name": "Puissance PV3"
+      },
+      "pv3_voltage_v": {
+        "name": "Tension PV3"
+      },
+      "pv3_current_a": {
+        "name": "Courant PV3"
+      },
+      "pv4_power_w": {
+        "name": "Puissance PV4"
+      },
+      "pv4_voltage_v": {
+        "name": "Tension PV4"
+      },
+      "pv4_current_a": {
+        "name": "Courant PV4"
+      },
+      "generation_kwh": {
+        "name": "Production totale"
+      },
+      "export_total_kwh": {
+        "name": "Exportation réseau totale"
+      },
+      "mesh_role": {
+        "name": "Rôle mesh"
+      },
+      "mesh_root_serial": {
+        "name": "Numéro de série racine mesh"
+      },
+      "last_telemetry_seen": {
+        "name": "Dernière télémétrie reçue"
+      },
+      "relay_status": {
+        "name": "État du relais"
+      },
+      "last_fault_code": {
+        "name": "Dernier code d'erreur"
+      },
+      "last_fault_message": {
+        "name": "Dernier message d'erreur"
+      },
+      "last_fault_timestamp": {
+        "name": "Horodatage de la dernière erreur"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Connecté"
+      },
+      "fault_active": {
+        "name": "Erreur active"
+      }
+    },
+    "number": {
+      "active_power_limit": {
+        "name": "Limite de puissance active"
+      }
+    }
+  }
+}

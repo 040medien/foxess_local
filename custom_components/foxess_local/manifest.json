@@ -1,0 +1,29 @@
+{
+  "domain": "foxess_local",
+  "name": "FoxESS Local",
+  "bluetooth": [
+    {
+      "local_name": "MI_*"
+    }
+  ],
+  "categories": [
+    "energy"
+  ],
+  "codeowners": [
+    "@040medien"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "bluetooth",
+    "bluetooth_adapters",
+    "network"
+  ],
+  "documentation": "https://github.com/040medien/foxess_local",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/040medien/foxess_local/issues",
+  "loggers": [
+    "custom_components.foxess_local"
+  ],
+  "version": "0.1.0"
+}

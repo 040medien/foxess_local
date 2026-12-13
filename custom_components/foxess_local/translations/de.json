@@ -1,0 +1,266 @@
+{
+  "title": "FoxESS Local",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "FoxESS Local einrichten",
+        "description": "Reserviere die IPv4-Adresse von Home Assistant im Router. Der Wechselrichter muss diese Adresse und diesen TCP-Port erreichen können.",
+        "data": {
+          "host": "Home Assistant LAN-IPv4",
+          "port": "Listener-TCP-Port"
+        }
+      },
+      "reconfigure": {
+        "title": "Listener ändern",
+        "description": "Aktualisiere die Zieladresse deiner Wechselrichter, wenn sich Adresse oder Port des Listeners ändern.",
+        "data": {
+          "host": "Home Assistant LAN-IPv4",
+          "port": "Listener-TCP-Port"
+        }
+      },
+      "confirm_inverter": {
+        "title": "Verbundenen Wechselrichter hinzufügen",
+        "description": "Der Wechselrichter {serial} hat sich von {ip} mit FoxESS Local verbunden. Füge ihn hinzu, damit seine Messwerte in Home Assistant angezeigt werden.",
+        "submit": "Auswahl speichern",
+        "data": {
+          "approve": "Wechselrichter zu FoxESS Local hinzufügen"
+        }
+      }
+    },
+    "error": {
+      "cannot_bind": "Home Assistant konnte den Listener-Port nicht binden.",
+      "invalid_ipv4": "Gib eine gültige LAN-IPv4-Adresse ein."
+    },
+    "abort": {
+      "hub_unavailable": "Der FoxESS Local Listener ist nicht verfügbar.",
+      "already_configured": "FoxESS Local ist bereits eingerichtet.",
+      "inverter_already_configured": "Dieser Wechselrichter ist bereits eingerichtet.",
+      "restore_submitted": "Der Endpunkt wurde über Bluetooth gesendet. Prüfe das Ziel auf eine neue Anmeldung.",
+      "invalid_device": "Das Bluetooth-Signal hat einen ungültigen Wechselrichternamen.",
+      "use_inverter_subentry": "Öffne FoxESS Local und verwende „Wechselrichter hinzufügen“.",
+      "inverter_approved": "Der Wechselrichter wurde zu FoxESS Local hinzugefügt.",
+      "inverter_setup_in_progress": "Dieser Wechselrichter wird bereits eingerichtet. Fahre im Dialog „Wechselrichter hinzufügen“ fort.",
+      "inverter_ignored": "Wechselrichter ignoriert."
+    }
+  },
+  "config_subentries": {
+    "inverter": {
+      "entry_type": "Wechselrichter",
+      "initiate_flow": {
+        "user": "Wechselrichter hinzufügen",
+        "reconfigure": "Wechselrichter neu konfigurieren"
+      },
+      "step": {
+        "user": {
+          "title": "Wechselrichter auswählen",
+          "description": "Wähle einen über Bluetooth verbindbaren Wechselrichter aus.",
+          "data": {
+            "device": "Wechselrichter"
+          }
+        },
+        "mode": {
+          "title": "Wechselrichter einrichten",
+          "description": "Wähle „Nur Endpunkt“ für einen Wechselrichter, der bereits im WLAN ist, und bestätige die IPv4-Adresse sowie den TCP-Port von Home Assistant. Aktiviere die Option zum Zurücksetzen, um stattdessen die Werkseinstellung (FoxCloud) wiederherzustellen.",
+          "data": {
+            "mode": "Einrichtungsmodus",
+            "host": "Home Assistant LAN-IPv4",
+            "port": "Listener-TCP-Port",
+            "reset_factory": "Endpunkt auf Werkseinstellung zurücksetzen (FoxCloud)"
+          }
+        },
+        "wifi": {
+          "title": "Mit WLAN verbinden",
+          "description": "Gefundene Netzwerke: {networks}. Du kannst die SSID auch manuell eingeben.",
+          "data": {
+            "ssid": "Netzwerkname (SSID)",
+            "passphrase": "WLAN-Passwort"
+          }
+        },
+        "retry": {
+          "title": "Bluetooth erneut versuchen",
+          "description": "Bringe den Wechselrichter in Reichweite eines aktiven Bluetooth-Adapters oder Proxys und versuche es erneut."
+        },
+        "recover": {
+          "title": "Warten auf Wechselrichter-Anmeldung",
+          "description": "Die Bluetooth-Übertragung war erfolgreich. Prüfe, ob der Wechselrichter {host}:{port} erreichen kann (inkl. Firewall-Regeln und VLAN-Routing).",
+          "data": {
+            "action": "Wiederherstellungsaktion"
+          }
+        },
+        "edit_endpoint": {
+          "title": "Endpunkt bearbeiten",
+          "description": "Verwende eine IPv4-Adresse und einen TCP-Port, die vom Wechselrichter erreichbar sind.",
+          "data": {
+            "host": "Home Assistant LAN-IPv4",
+            "port": "Listener-TCP-Port"
+          }
+        },
+        "restore": {
+          "title": "Endpunkt wiederherstellen",
+          "description": "Gib den vorherigen Endpunkt ein und prüfe dessen Listener auf eine neue Anmeldung.",
+          "data": {
+            "host": "Home Assistant LAN-IPv4",
+            "port": "Listener-TCP-Port"
+          }
+        },
+        "reconfigure": {
+          "title": "Wechselrichter neu konfigurieren",
+          "description": "Wähle eine Aktion aus.",
+          "data": {
+            "action": "Aktion",
+            "address": "Bluetooth-Adresse des Wechselrichters"
+          }
+        },
+        "settings": {
+          "title": "Wechselrichter-Optionen",
+          "description": "Das Relay nutzt Zertifikats-Pinning. Das Schreiben der Wirkleistungsbegrenzung erfordert unterstützte Firmware.",
+          "data": {
+            "relay": "An FoxCloud weiterleiten",
+            "relay_host": "FoxCloud-Host",
+            "relay_port": "FoxCloud-Port",
+            "control": "Wirkleistungsbegrenzung aktivieren"
+          }
+        }
+      },
+      "error": {
+        "no_devices": "Kein über Bluetooth verbindbarer FoxESS-Wechselrichter gefunden.",
+        "ble_failed": "Bluetooth-Einrichtung fehlgeschlagen.",
+        "invalid_credentials": "Prüfe die Länge von WLAN-Name und Passwort.",
+        "invalid_ipv4": "Gib eine gültige LAN-IPv4-Adresse ein.",
+        "logger_not_connectable": "Home Assistant konnte unter dieser Adresse kein verbindbares Signal finden."
+      },
+      "abort": {
+        "hub_unavailable": "Der FoxESS Local Listener ist nicht verfügbar.",
+        "already_configured": "Dieser Wechselrichter ist bereits eingerichtet.",
+        "restore_submitted": "Der Endpunkt wurde über Bluetooth gesendet. Prüfe das Ziel auf eine neue Anmeldung."
+      }
+    }
+  },
+  "selector": {
+    "commissioning_mode": {
+      "options": {
+        "endpoint": "Nur Endpunkt",
+        "wifi": "WLAN und Endpunkt"
+      }
+    },
+    "recovery_action": {
+      "options": {
+        "wait": "Erneut auf Wechselrichter-Anmeldung warten",
+        "edit": "Endpunkt bearbeiten und erneut senden",
+        "restore": "Vorherigen Endpunkt wiederherstellen"
+      }
+    },
+    "reconfigure_action": {
+      "options": {
+        "options": "Wechselrichter-Optionen bearbeiten",
+        "commission": "Endpunkt oder WLAN neu einrichten",
+        "restore": "Vorherigen Endpunkt wiederherstellen"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "r_power_w": {
+        "name": "AC-Leistung"
+      },
+      "export_power_w": {
+        "name": "AC-Einspeisung"
+      },
+      "r_voltage_v": {
+        "name": "AC-Spannung"
+      },
+      "r_current_a": {
+        "name": "AC-Strom"
+      },
+      "r_frequency_hz": {
+        "name": "AC-Frequenz"
+      },
+      "pv_power_w": {
+        "name": "PV-Gesamtleistung"
+      },
+      "inverter_temperature_c": {
+        "name": "Wechselrichtertemperatur"
+      },
+      "operating_state": {
+        "name": "Betriebszustand"
+      },
+      "pv1_power_w": {
+        "name": "PV1-Leistung"
+      },
+      "pv1_voltage_v": {
+        "name": "PV1-Spannung"
+      },
+      "pv1_current_a": {
+        "name": "PV1-Strom"
+      },
+      "pv2_power_w": {
+        "name": "PV2-Leistung"
+      },
+      "pv2_voltage_v": {
+        "name": "PV2-Spannung"
+      },
+      "pv2_current_a": {
+        "name": "PV2-Strom"
+      },
+      "pv3_power_w": {
+        "name": "PV3-Leistung"
+      },
+      "pv3_voltage_v": {
+        "name": "PV3-Spannung"
+      },
+      "pv3_current_a": {
+        "name": "PV3-Strom"
+      },
+      "pv4_power_w": {
+        "name": "PV4-Leistung"
+      },
+      "pv4_voltage_v": {
+        "name": "PV4-Spannung"
+      },
+      "pv4_current_a": {
+        "name": "PV4-Strom"
+      },
+      "generation_kwh": {
+        "name": "Gesamterzeugung"
+      },
+      "export_total_kwh": {
+        "name": "Gesamte Netzeinspeisung"
+      },
+      "mesh_role": {
+        "name": "Mesh-Rolle"
+      },
+      "mesh_root_serial": {
+        "name": "Mesh-Root-Seriennummer"
+      },
+      "last_telemetry_seen": {
+        "name": "Letzte Telemetrie"
+      },
+      "relay_status": {
+        "name": "Relay-Status"
+      },
+      "last_fault_code": {
+        "name": "Letzter Fehlercode"
+      },
+      "last_fault_message": {
+        "name": "Letzte Fehlermeldung"
+      },
+      "last_fault_timestamp": {
+        "name": "Zeitpunkt letzter Fehler"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Verbunden"
+      },
+      "fault_active": {
+        "name": "Fehler aktiv"
+      }
+    },
+    "number": {
+      "active_power_limit": {
+        "name": "Wirkleistungsbegrenzung"
+      }
+    }
+  }
+}

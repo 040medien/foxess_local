@@ -1,0 +1,264 @@
+{
+  "title": "FoxESS Local",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "设置 FoxESS Local",
+        "description": "请在路由器中为 Home Assistant 保留静态 IPv4 地址。逆变器需要能够访问此地址和 TCP 端口。",
+        "data": {
+          "host": "Home Assistant 局域网 IPv4",
+          "port": "监听 TCP 端口"
+        }
+      },
+      "reconfigure": {
+        "title": "更改监听器",
+        "description": "如果监听地址或端口发生变更，请重新指向您的逆变器。",
+        "data": {
+          "host": "Home Assistant 局域网 IPv4",
+          "port": "监听 TCP 端口"
+        }
+      },
+      "confirm_inverter": {
+        "title": "批准逆变器",
+        "description": "逆变器 {serial} 已从 {ip} 连接。",
+        "data": {
+          "approve": "批准此逆变器"
+        }
+      }
+    },
+    "error": {
+      "cannot_bind": "Home Assistant 无法绑定该监听端口。",
+      "invalid_ipv4": "请输入有效的局域网 IPv4 地址。"
+    },
+    "abort": {
+      "hub_unavailable": "FoxESS Local 监听器不可用。",
+      "already_configured": "FoxESS Local 已配置。",
+      "inverter_already_configured": "此逆变器已配置。",
+      "restore_submitted": "已通过蓝牙发送目标地址。请检查目标服务器是否有新的登录连接。",
+      "invalid_device": "蓝牙广播中的逆变器名称无效。",
+      "use_inverter_subentry": "请打开 FoxESS Local 并使用“添加逆变器”。",
+      "inverter_approved": "已批准逆变器。",
+      "inverter_ignored": "已忽略逆变器。"
+    }
+  },
+  "config_subentries": {
+    "inverter": {
+      "entry_type": "逆变器",
+      "initiate_flow": {
+        "user": "添加逆变器",
+        "reconfigure": "重新配置逆变器"
+      },
+      "step": {
+        "user": {
+          "title": "选择逆变器",
+          "description": "请选择一个可通过蓝牙连接的逆变器。",
+          "data": {
+            "device": "逆变器"
+          }
+        },
+        "mode": {
+          "title": "配置逆变器",
+          "description": "如果逆变器已连接到 Wi-Fi，请选择“仅配置目标地址”，并确认 Home Assistant 的 IPv4 地址和 TCP 端口。勾选恢复出厂设置选项可将目标地址重置为默认 FoxCloud 服务器。",
+          "data": {
+            "mode": "配置模式",
+            "host": "Home Assistant 局域网 IPv4",
+            "port": "监听 TCP 端口",
+            "reset_factory": "将目标地址重置为出厂默认 (FoxCloud)"
+          }
+        },
+        "wifi": {
+          "title": "连接到 Wi-Fi",
+          "description": "发现的网络：{networks}。您也可以手动输入 SSID。",
+          "data": {
+            "ssid": "网络名称 (SSID)",
+            "passphrase": "Wi-Fi 密码"
+          }
+        },
+        "retry": {
+          "title": "重试蓝牙连接",
+          "description": "请将逆变器移至活跃的蓝牙适配器或蓝牙代理覆盖范围内后重试。"
+        },
+        "recover": {
+          "title": "等待逆变器登录",
+          "description": "蓝牙配置已发送成功。请检查逆变器能否访问 {host}:{port}，包括防火墙规则和 VLAN 路由。",
+          "data": {
+            "action": "恢复操作"
+          }
+        },
+        "edit_endpoint": {
+          "title": "编辑目标地址",
+          "description": "请输入逆变器可以访问的 IPv4 地址和 TCP 端口。",
+          "data": {
+            "host": "Home Assistant 局域网 IPv4",
+            "port": "监听 TCP 端口"
+          }
+        },
+        "restore": {
+          "title": "恢复原目标地址",
+          "description": "输入原目标地址，并在其监听器上检查是否有新的登录连接。",
+          "data": {
+            "host": "Home Assistant 局域网 IPv4",
+            "port": "监听 TCP 端口"
+          }
+        },
+        "reconfigure": {
+          "title": "重新配置逆变器",
+          "description": "请选择一项操作。",
+          "data": {
+            "action": "操作",
+            "address": "逆变器蓝牙地址"
+          }
+        },
+        "settings": {
+          "title": "逆变器选项",
+          "description": "中继转发使用证书固定校验。写入有功功率限制需要受支持的固件版本。",
+          "data": {
+            "relay": "转发至 FoxCloud",
+            "relay_host": "FoxCloud 主机",
+            "relay_port": "FoxCloud 端口",
+            "control": "启用有功功率限制控制"
+          }
+        }
+      },
+      "error": {
+        "no_devices": "未找到可通过蓝牙连接的 FoxESS 逆变器。",
+        "ble_failed": "蓝牙配置失败。",
+        "invalid_credentials": "请检查 Wi-Fi 网络名称和密码的长度。",
+        "invalid_ipv4": "请输入有效的局域网 IPv4 地址。",
+        "logger_not_connectable": "Home Assistant 无法在该地址找到可连接的蓝牙广播。"
+      },
+      "abort": {
+        "hub_unavailable": "FoxESS Local 监听器不可用。",
+        "already_configured": "此逆变器已配置。",
+        "restore_submitted": "已通过蓝牙发送目标地址。请检查目标服务器是否有新的登录连接。"
+      }
+    }
+  },
+  "selector": {
+    "commissioning_mode": {
+      "options": {
+        "endpoint": "仅配置目标地址",
+        "wifi": "配置 Wi-Fi 和目标地址"
+      }
+    },
+    "recovery_action": {
+      "options": {
+        "wait": "继续等待逆变器登录",
+        "edit": "编辑目标地址并重新发送",
+        "restore": "恢复原目标地址"
+      }
+    },
+    "reconfigure_action": {
+      "options": {
+        "options": "编辑逆变器选项",
+        "commission": "重新配置目标地址或 Wi-Fi",
+        "restore": "恢复原目标地址"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "r_power_w": {
+        "name": "交流功率"
+      },
+      "export_power_w": {
+        "name": "交流并网输出功率"
+      },
+      "r_voltage_v": {
+        "name": "交流电压"
+      },
+      "r_current_a": {
+        "name": "交流电流"
+      },
+      "r_frequency_hz": {
+        "name": "交流频率"
+      },
+      "pv_power_w": {
+        "name": "光伏总功率"
+      },
+      "inverter_temperature_c": {
+        "name": "逆变器温度"
+      },
+      "operating_state": {
+        "name": "运行状态"
+      },
+      "pv1_power_w": {
+        "name": "PV1 功率"
+      },
+      "pv1_voltage_v": {
+        "name": "PV1 电压"
+      },
+      "pv1_current_a": {
+        "name": "PV1 电流"
+      },
+      "pv2_power_w": {
+        "name": "PV2 功率"
+      },
+      "pv2_voltage_v": {
+        "name": "PV2 电压"
+      },
+      "pv2_current_a": {
+        "name": "PV2 电流"
+      },
+      "pv3_power_w": {
+        "name": "PV3 功率"
+      },
+      "pv3_voltage_v": {
+        "name": "PV3 电压"
+      },
+      "pv3_current_a": {
+        "name": "PV3 电流"
+      },
+      "pv4_power_w": {
+        "name": "PV4 功率"
+      },
+      "pv4_voltage_v": {
+        "name": "PV4 电压"
+      },
+      "pv4_current_a": {
+        "name": "PV4 电流"
+      },
+      "generation_kwh": {
+        "name": "累计发电量"
+      },
+      "export_total_kwh": {
+        "name": "累计并网电量"
+      },
+      "mesh_role": {
+        "name": "Mesh 角色"
+      },
+      "mesh_root_serial": {
+        "name": "Mesh 根节点序列号"
+      },
+      "last_telemetry_seen": {
+        "name": "最后遥测时间"
+      },
+      "relay_status": {
+        "name": "中继状态"
+      },
+      "last_fault_code": {
+        "name": "最近故障代码"
+      },
+      "last_fault_message": {
+        "name": "最近故障信息"
+      },
+      "last_fault_timestamp": {
+        "name": "最近故障时间"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "已连接"
+      },
+      "fault_active": {
+        "name": "故障告警"
+      }
+    },
+    "number": {
+      "active_power_limit": {
+        "name": "有功功率限制"
+      }
+    }
+  }
+}

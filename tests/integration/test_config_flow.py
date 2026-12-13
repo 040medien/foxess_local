@@ -1,0 +1,217 @@
+"""Exercise Bluetooth Wi-Fi provisioning defaults in the config subentry flow."""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+
+pytest.importorskip("homeassistant")
+
+
+def _import_config_flow(monkeypatch: pytest.MonkeyPatch):
+    if "homeassistant.components.bluetooth" not in sys.modules:
+        monkeypatch.setitem(
+            sys.modules,
+            "homeassistant.components.bluetooth",
+            ModuleType("homeassistant.components.bluetooth"),
+        )
+    sys.modules.pop("custom_components.foxess_local.config_flow", None)
+    return importlib.import_module("custom_components.foxess_local.config_flow")
+
+
+def test_load_wifi_secrets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config_flow = _import_config_flow(monkeypatch)
+    _load_wifi_secrets = config_flow._load_wifi_secrets
+
+    assert _load_wifi_secrets(str(tmp_path / "missing.yaml")) == {}
+
+    secrets_file = tmp_path / "secrets.yaml"
+    secrets_file.write_text("wifi_ssid: MyHomeNet\nwifi_password: supersecret\n")
+    assert _load_wifi_secrets(str(secrets_file)) == {
+        "ssid": "MyHomeNet",
+        "passphrase": "supersecret",
+    }
+
+    secrets_file.write_text("wifi_ssid: 12345\nwifi_passphrase: 98765432\n")
+    assert _load_wifi_secrets(str(secrets_file)) == {
+        "ssid": "12345",
+        "passphrase": "98765432",
+    }
+
+    secrets_file.write_text("- not-a-mapping\n")
+    assert _load_wifi_secrets(str(secrets_file)) == {}
+
+    secrets_file.write_text("wifi_ssid: [unterminated\n")
+    assert _load_wifi_secrets(str(secrets_file)) == {}
+
+
+async def test_wifi_step_prefills_from_secrets_and_confirms(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.data_entry_flow import FlowResultType
+
+    from custom_components.foxess_local.foxess_core.ble_protocol import ScannedNetwork
+
+    config_flow = _import_config_flow(monkeypatch)
+
+    (tmp_path / "secrets.yaml").write_text(
+        "wifi_ssid: SolarWiFi\nwifi_password: secret-passphrase\n"
+    )
+    hass = HomeAssistant(str(tmp_path))
+    try:
+        flow = config_flow.FoxessInverterSubentryFlowHandler()
+        flow.hass = hass
+
+        fake_session = AsyncMock()
+        fake_session.async_scan_wifi.return_value = [
+            ScannedNetwork(ssid="SolarWiFi", rssi=-55)
+        ]
+
+        @asynccontextmanager
+        async def fake_ble():
+            yield fake_session
+
+        flow._async_ble = fake_ble
+        flow._async_send = AsyncMock(return_value={"type": FlowResultType.CREATE_ENTRY})
+
+        result = await flow.async_step_wifi()
+        assert result["type"] == FlowResultType.FORM
+        assert result["step_id"] == "wifi"
+        assert result["description_placeholders"] == {"networks": "SolarWiFi"}
+
+        suggested = {
+            key.schema: key.description.get("suggested_value")
+            for key in result["data_schema"].schema
+            if isinstance(key.description, dict)
+        }
+        assert suggested == {"ssid": "SolarWiFi", "passphrase": "secret-passphrase"}
+        flow._async_send.assert_not_awaited()
+
+        # Validation error preserves entered values and discovered networks.
+        invalid = await flow.async_step_wifi({"ssid": "", "passphrase": "short"})
+        assert invalid["type"] == FlowResultType.FORM
+        assert invalid["errors"] == {"base": "invalid_credentials"}
+        assert invalid["description_placeholders"] == {"networks": "SolarWiFi"}
+        flow._async_send.assert_not_awaited()
+
+        # Confirming / editing sends the credentials.
+        confirmed = await flow.async_step_wifi(
+            {"ssid": "SolarWiFi", "passphrase": "edited-passphrase"}
+        )
+        assert confirmed["type"] == FlowResultType.CREATE_ENTRY
+        flow._async_send.assert_awaited_once_with("SolarWiFi", "edited-passphrase")
+    finally:
+        await hass.async_stop()
+
+
+async def test_mode_step_sets_ha_endpoint_or_resets_factory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from homeassistant.const import CONF_HOST, CONF_PORT
+    from homeassistant.data_entry_flow import FlowResultType
+
+    from custom_components.foxess_local.foxess_core.server import RelayConfig
+
+    config_flow = _import_config_flow(monkeypatch)
+    flow = config_flow.FoxessInverterSubentryFlowHandler()
+    flow._host = "192.168.1.10"
+    flow._port = 14431
+
+    fake_session = AsyncMock()
+
+    @asynccontextmanager
+    async def fake_ble():
+        yield fake_session
+
+    flow._async_ble = fake_ble
+    flow._async_send = AsyncMock(return_value={"type": FlowResultType.CREATE_ENTRY})
+
+    result = await flow.async_step_mode(
+        {
+            "mode": "endpoint",
+            CONF_HOST: "192.168.1.25",
+            CONF_PORT: 14432,
+            "reset_factory": False,
+        }
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert flow._host == "192.168.1.25"
+    assert flow._port == 14432
+    flow._async_send.assert_awaited_once_with()
+
+    reset = await flow.async_step_mode(
+        {
+            "mode": "endpoint",
+            CONF_HOST: "192.168.1.25",
+            CONF_PORT: 14432,
+            "reset_factory": True,
+        }
+    )
+    assert reset["type"] == FlowResultType.ABORT
+    assert reset["reason"] == "restore_submitted"
+    fake_session.async_set_endpoint.assert_awaited_once_with(
+        RelayConfig.host, RelayConfig.port
+    )
+
+
+@pytest.mark.parametrize("logs_in", [True, False])
+async def test_wifi_flow_waits_for_login_after_bluetooth_reconnect_fails(
+    monkeypatch: pytest.MonkeyPatch, logs_in: bool
+) -> None:
+    from homeassistant.data_entry_flow import FlowResultType
+
+    config_flow = _import_config_flow(monkeypatch)
+    flow = config_flow.FoxessInverterSubentryFlowHandler()
+    flow.context = {"source": "user"}
+    flow._serial = "60MLAB000000001"
+    flow._address = "88:56:A6:7C:36:86"
+    flow._host = "192.168.1.10"
+    flow._port = 14431
+    session = AsyncMock()
+    hub = SimpleNamespace(commissioning=set(), login_generation={flow._serial: 7})
+    flow._get_entry = lambda: SimpleNamespace(runtime_data=hub)
+
+    @asynccontextmanager
+    async def fake_ble():
+        if session.async_provision_wifi.await_count:
+            raise config_flow.BleakError("disconnected after Wi-Fi commit")
+        yield session
+
+    async def wait_for_login(serial, timeout, *, after):
+        assert hub.commissioning == {serial}
+        assert after == 7
+        if not logs_in:
+            raise TimeoutError
+
+    flow._async_ble = fake_ble
+    hub.async_wait_for_login = AsyncMock(side_effect=wait_for_login)
+    result = await flow._async_send("SolarWiFi", "test-passphrase")
+    assert not hub.commissioning
+    if logs_in:
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        assert result["unique_id"] == flow._serial
+    else:
+        assert result["step_id"] == "retry"
+        assert result["errors"] == {"base": "ble_failed"}
+
+
+async def test_discovery_cannot_approve_during_commissioning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_flow = _import_config_flow(monkeypatch)
+    flow = config_flow.FoxessLocalConfigFlow()
+    flow._serial = "60MLAB000000001"
+    hub = SimpleNamespace(commissioning={flow._serial})
+    entry = SimpleNamespace(subentries={}, runtime_data=hub)
+    flow._async_current_entries = lambda: [entry]
+
+    result = await flow.async_step_confirm_inverter({"approve": True})
+
+    assert result["reason"] == "inverter_setup_in_progress"
