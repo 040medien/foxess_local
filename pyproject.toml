@@ -1,6 +1,6 @@
 [project]
 name = "foxess-local"
-version = "0.2.3"
+version = "0.2.4"
 requires-python = ">=3.12,<3.15"
 dependencies = ["cryptography", "bleak", "bleak-retry-connector>=3.5.0"]
 

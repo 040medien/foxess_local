@@ -22,6 +22,8 @@ from .telemetry import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+STARTUP_READ_TIMEOUT = 15
+RELAY_STARTUP_READ_TIMEOUT = 120
 FOXESS_UPSTREAM_CERT_SHA256 = (
     "0ff6d2d0b548f0a03dced31ce7621a8c9497bdc074d723bc152094e4d299c1b7"
 )
@@ -186,7 +188,14 @@ class Session:
                 if self.logged_in:
                     chunk = await self.reader.read(4096)
                 else:
-                    async with asyncio.timeout(15):
+                    # An established relay may wait a full reporting interval
+                    # for the first telemetry frame after a reconnect.
+                    timeout = (
+                        RELAY_STARTUP_READ_TIMEOUT
+                        if self.upstream is not None
+                        else STARTUP_READ_TIMEOUT
+                    )
+                    async with asyncio.timeout(timeout):
                         chunk = await self.reader.read(4096)
                 if not chunk:
                     break

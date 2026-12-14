@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from custom_components.foxess_local.foxess_core import cert, protocol
+from custom_components.foxess_local.foxess_core import server as server_module
 from custom_components.foxess_local.foxess_core.local_control import WriteResult
 from custom_components.foxess_local.foxess_core.server import (
     FoxessTlsServer,
@@ -183,9 +184,13 @@ async def test_stop_disconnects_active_loggers() -> None:
         assert await reader.read() == b""
 
 
-async def test_relay_forwards_telemetry_and_strips_injected_write_echo() -> None:
+async def test_relay_waits_for_telemetry_and_strips_injected_write_echo(
+    monkeypatch,
+) -> None:
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes
+
+    monkeypatch.setattr(server_module, "STARTUP_READ_TIMEOUT", 0.5)
 
     pem = cert.generate_self_signed_cert_pem()
     context = cert.build_server_ssl_context(*pem)
@@ -238,14 +243,17 @@ async def test_relay_forwards_telemetry_and_strips_injected_write_echo() -> None
                 b"\x7e\x7e", b"\x02\0\0\0", 0, bytes(238), b"\xe7\xe7"
             )
             async with asyncio.timeout(3):
-                writer.write(registration + product_frame + telemetry)
+                writer.write(registration + product_frame)
+                await writer.drain()
+                assert await from_logger.get() == registration
+                assert await from_logger.get() == product_frame
+                await asyncio.sleep(server_module.STARTUP_READ_TIMEOUT + 0.1)
+                callbacks.on_login.assert_not_called()
+                writer.write(telemetry)
                 await writer.drain()
                 await ready.wait()
-                assert [await from_logger.get() for _ in range(3)] == [
-                    registration,
-                    product_frame,
-                    telemetry,
-                ]
+                assert await from_logger.get() == telemetry
+                callbacks.on_login.assert_called_once_with(serial, "127.0.0.1")
                 setpoint = asyncio.create_task(
                     server.async_set_active_power_limit(serial, 42)
                 )
