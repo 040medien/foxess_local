@@ -241,7 +241,7 @@
         "name": "Last telemetry seen"
       },
       "relay_status": {
-        "name": "Relay status"
+        "name": "FoxCloud Relay status"
       },
       "last_fault_code": {
         "name": "Last fault code"

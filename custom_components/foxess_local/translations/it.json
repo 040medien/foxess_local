@@ -239,7 +239,7 @@
         "name": "Ultima telemetria ricevuta"
       },
       "relay_status": {
-        "name": "Stato relay"
+        "name": "Stato di FoxCloud Relay"
       },
       "last_fault_code": {
         "name": "Ultimo codice errore"

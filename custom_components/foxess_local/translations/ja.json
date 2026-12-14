@@ -239,7 +239,7 @@
         "name": "最終テレメトリ受信"
       },
       "relay_status": {
-        "name": "リレー状態"
+        "name": "FoxCloud Relay の状態"
       },
       "last_fault_code": {
         "name": "最新エラーコード"

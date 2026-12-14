@@ -241,7 +241,7 @@
         "name": "Letzte Telemetrie"
       },
       "relay_status": {
-        "name": "Relay-Status"
+        "name": "Status des FoxCloud Relay"
       },
       "last_fault_code": {
         "name": "Letzter Fehlercode"

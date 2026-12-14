@@ -239,7 +239,7 @@
         "name": "最后遥测时间"
       },
       "relay_status": {
-        "name": "中继状态"
+        "name": "FoxCloud Relay 状态"
       },
       "last_fault_code": {
         "name": "最近故障代码"
