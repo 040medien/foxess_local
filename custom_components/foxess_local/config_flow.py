@@ -173,7 +173,7 @@ class FoxessInverterSubentryFlowHandler(ConfigSubentryFlow):
         hub = getattr(self._get_entry(), "runtime_data", None)
         if hub is None:
             return self.async_abort(reason="hub_unavailable")
-        if user_input is not None:
+        if user_input and "device" in user_input:
             self._serial, self._address = user_input["device"].split("|", 1)
             if hub.approved(self._serial):
                 return self.async_abort(reason="already_configured")

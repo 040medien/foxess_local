@@ -25,6 +25,41 @@ def _import_config_flow(monkeypatch: pytest.MonkeyPatch):
     return importlib.import_module("custom_components.foxess_local.config_flow")
 
 
+async def test_empty_inverter_selection_refreshes_bluetooth_devices(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_flow = _import_config_flow(monkeypatch)
+    devices = []
+    monkeypatch.setattr(
+        config_flow.bluetooth,
+        "async_discovered_service_info",
+        lambda hass, *, connectable: devices,
+        raising=False,
+    )
+    flow = config_flow.FoxessInverterSubentryFlowHandler()
+    flow._get_entry = lambda: SimpleNamespace(
+        runtime_data=SimpleNamespace(approved=lambda serial: False),
+        data={config_flow.CONF_HOST: "192.168.10.250", config_flow.CONF_PORT: 14431},
+    )
+    flow.async_step_mode = AsyncMock()
+
+    assert (await flow.async_step_user())["errors"] == {"base": "no_devices"}
+    assert (await flow.async_step_user({}))["errors"] == {"base": "no_devices"}
+    flow.async_step_mode.assert_not_awaited()
+
+    serial = "60M28010563R686"
+    address = "90:E5:B1:44:05:CE"
+    devices.append(SimpleNamespace(name=f"MI_{serial}", address=address))
+    result = await flow.async_step_user({})
+    assert result["step_id"] == "user"
+    selection = {"device": f"{serial}|{address}"}
+    assert result["data_schema"](selection) == selection
+
+    await flow.async_step_user(selection)
+    assert (flow._serial, flow._address) == (serial, address)
+    flow.async_step_mode.assert_awaited_once()
+
+
 def test_load_wifi_secrets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config_flow = _import_config_flow(monkeypatch)
     _load_wifi_secrets = config_flow._load_wifi_secrets
