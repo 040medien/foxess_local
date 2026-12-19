@@ -4,7 +4,7 @@ jobs:
   integration:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked --group integration
       - run: uv run --locked --group integration ruff check .
@@ -13,6 +13,6 @@ jobs:
   protocol-python312:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
       - run: uv run --locked --python 3.12 pytest tests/foxess_core
