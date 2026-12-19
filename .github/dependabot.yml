@@ -12,9 +12,8 @@ updates:
     ignore:
       # Review changes to the Home Assistant integration test version manually.
       - dependency-name: homeassistant
-      # Home Assistant 2026.11.3 requires cryptography 50.0.2.
+      # Revisit when Home Assistant no longer pins cryptography to 50.0.2.
       - dependency-name: cryptography
-        versions: ["51.0.1"]
     groups:
       python-dependencies:
         patterns:
