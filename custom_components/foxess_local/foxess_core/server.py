@@ -277,12 +277,10 @@ class Session:
             self.control.handle_response(frame)
             return
         if not self.serial:
-            serial = p.registration_serial(frame) or p.relay_registration_serial(frame)
-            if not serial or not serial.isalnum():
+            serial = p.startup_registration_serial(frame)
+            if not serial:
                 return
             relay = self.server.relay.get(serial, RelayConfig())
-            if not p.is_registration(frame) and not relay.enabled:
-                return
             self.serial = serial
             if previous := self.server.sessions.get(serial):
                 previous.close()

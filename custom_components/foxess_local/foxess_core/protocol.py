@@ -159,7 +159,7 @@ def registration_serial(frame: Frame) -> str | None:
 
 
 def relay_registration_serial(frame: Frame) -> str | None:
-    """Extract identity from the startup variant observed in Cloud Relay."""
+    """Extract identity from the alternate startup variant (in either mode)."""
     # Startup function bytes can vary with the session clock.
     if (
         not frame.valid_crc
@@ -171,6 +171,14 @@ def relay_registration_serial(frame: Frame) -> str | None:
         return None
     serial = frame.payload[5:20]
     return serial.decode("ascii") if serial.isalnum() else None
+
+
+def startup_registration_serial(frame: Frame) -> str | None:
+    """Extract a valid startup identity independently of relay configuration."""
+    if not frame.valid_crc or frame.end != b"\xe7\xe7":
+        return None
+    serial = registration_serial(frame) or relay_registration_serial(frame)
+    return serial if serial and serial.isalnum() else None
 
 
 def is_telemetry(frame: Frame) -> bool:
@@ -459,7 +467,7 @@ class BootstrapResponder:
         self.step = 0
 
     def response_for(self, frame: Frame) -> bytes | None:
-        if self.step == 0 and is_registration(frame):
+        if self.step == 0 and startup_registration_serial(frame) is not None:
             self.step = 1
             return bootstrap_response(
                 frame, frame.device[0] | 0x80, 0x82, b"\x01\x01\x01\x00\x00"
