@@ -9,10 +9,13 @@ import logging
 import ssl
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import StrEnum
+from itertools import count
 from typing import Protocol
 
 from . import protocol as p
 from .local_control import LocalControl, WriteResult, supports_active_power_limit
+from .relay import RelayStartup
 from .telemetry import (
     Telemetry,
     decode_telemetry,
@@ -22,8 +25,13 @@ from .telemetry import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+_SESSION_IDS = count(1)
 STARTUP_READ_TIMEOUT = 15
-RELAY_STARTUP_READ_TIMEOUT = 120
+# Allow a full five-minute reporting interval plus startup overhead.
+RELAY_STARTUP_READ_TIMEOUT = 330
+RELAY_CONNECT_TIMEOUT = 10
+RELAY_RETRY_MIN = 30
+RELAY_RETRY_MAX = 300
 FOXESS_UPSTREAM_CERT_SHA256 = (
     "0ff6d2d0b548f0a03dced31ce7621a8c9497bdc074d723bc152094e4d299c1b7"
 )
@@ -37,7 +45,23 @@ class RelayConfig:
     cert_sha256: str = FOXESS_UPSTREAM_CERT_SHA256
 
 
+class RelayStatus(StrEnum):
+    DISABLED = "disabled"
+    DISCONNECTED = "disconnected"
+    CONNECTING = "connecting"
+    CONNECTED = "connected"
+    LOCAL_FALLBACK = "local_fallback"
+
+
+@dataclass
+class RelayRetry:
+    delay: float
+    ready_at: float
+    local_next: bool
+
+
 class FoxessServerCallbacks(Protocol):
+    def on_relay_status(self, serial: str, status: RelayStatus) -> None: ...
     def on_login(self, serial: str, peer_ip: str) -> None: ...
     def on_telemetry(self, serial: str, telemetry: Telemetry) -> None: ...
     def on_module_info(self, serial: str, info: dict[str, str]) -> None: ...
@@ -64,7 +88,7 @@ class FoxessTlsServer:
         self.sessions: dict[str, Session] = {}
         self.tasks: set[asyncio.Task] = set()
         self.relay: dict[str, RelayConfig] = {}
-        self.relay_backoff: dict[str, tuple[float, float]] = {}
+        self.relay_backoff: dict[str, RelayRetry] = {}
         self.control_enabled: set[str] = set()
         self.desired: dict[str, tuple[int, int]] = {}
         self.applied: dict[str, int] = {}
@@ -107,6 +131,10 @@ class FoxessTlsServer:
         self.relay[serial] = relay
         if relay != old_relay:
             self.relay_backoff.pop(serial, None)
+            self.callbacks.on_relay_status(
+                serial,
+                RelayStatus.DISCONNECTED if relay.enabled else RelayStatus.DISABLED,
+            )
             if session := self.sessions.get(serial):
                 session.close()
         if control_enabled:
@@ -155,6 +183,8 @@ class Session:
         reader: asyncio.StreamReader,
         writer: asyncio.StreamWriter,
     ) -> None:
+        self.session_id = next(_SESSION_IDS)
+        self.received_telemetry = False
         self.server = server
         self.reader = reader
         self.writer = writer
@@ -166,8 +196,12 @@ class Session:
         self.fault_code = self.fault_timestamp = ""
         self.fault_active = False
         self.logged_in = False
+        self.relay_enabled = False
+        self.relay_deadline: float | None = None
         self.upstream: asyncio.StreamWriter | None = None
         self.downstream_task: asyncio.Task | None = None
+        self.startup = RelayStartup()
+        self.waiting_for_report = False
         self.retry_task: asyncio.Task | None = None
         self.write_lock = asyncio.Lock()
 
@@ -176,6 +210,9 @@ class Session:
         return supports_active_power_limit(
             self.info.get("model", ""), self.info.get("firmware", "")
         )
+
+    def debug(self, message: str, *args: object) -> None:
+        _LOGGER.debug("Session %d: " + message, self.session_id, *args)
 
     def close(self) -> None:
         self.control.close()
@@ -188,30 +225,52 @@ class Session:
                 if self.logged_in:
                     chunk = await self.reader.read(4096)
                 else:
-                    # An established relay may wait a full reporting interval
-                    # for the first telemetry frame after a reconnect.
-                    timeout = (
-                        RELAY_STARTUP_READ_TIMEOUT
-                        if self.upstream is not None
-                        else STARTUP_READ_TIMEOUT
-                    )
-                    async with asyncio.timeout(timeout):
-                        chunk = await self.reader.read(4096)
+                    deadline = self.relay_deadline
+                    if deadline is None:
+                        deadline = (
+                            asyncio.get_running_loop().time() + STARTUP_READ_TIMEOUT
+                        )
+                    try:
+                        async with asyncio.timeout_at(deadline):
+                            chunk = await self.reader.read(4096)
+                    except TimeoutError:
+                        if self.upstream:
+                            self.record_relay_failure(
+                                f"no first telemetry within {RELAY_STARTUP_READ_TIMEOUT}s"
+                            )
+                        else:
+                            self.debug(
+                                "Logger startup timed out at step %d",
+                                self.bootstrap.step,
+                            )
+                        break
                 if not chunk:
+                    if self.upstream and not self.logged_in:
+                        self.record_relay_failure(
+                            "logger disconnected before first telemetry"
+                        )
                     break
                 buffer.extend(chunk)
                 for frame in p.extract_frames(buffer):
                     if frame.valid_crc and not self.writer.is_closing():
                         await self.handle_frame(frame)
         except (OSError, EOFError, TimeoutError) as error:
-            if expected_disconnect_reason(error):
-                _LOGGER.debug("FoxESS session ended: %s", error)
+            if self.upstream and not self.logged_in:
+                self.record_relay_failure(
+                    f"startup interrupted: {type(error).__name__}"
+                )
+            if reason := expected_disconnect_reason(error):
+                self.debug("FoxESS session ended: %s", reason)
             else:
                 _LOGGER.warning("FoxESS session failed: %s", error)
         finally:
             self.close()
             if self.server.sessions.get(self.serial) is self:
                 del self.server.sessions[self.serial]
+                if self.server.relay.get(self.serial, RelayConfig()).enabled:
+                    self.server.callbacks.on_relay_status(
+                        self.serial, RelayStatus.DISCONNECTED
+                    )
                 if self.logged_in:
                     self.server.callbacks.on_disconnect(self.serial)
             tasks = [task for task in (self.downstream_task, self.retry_task) if task]
@@ -229,48 +288,188 @@ class Session:
                 return_exceptions=True,
             )
 
-    async def connect_upstream(self, config: RelayConfig) -> None:
+    async def connect_upstream(
+        self, config: RelayConfig
+    ) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
-        loop = asyncio.get_running_loop()
-        _, ready_at = self.server.relay_backoff.get(self.serial, (0, 0))
-        await asyncio.sleep(max(0, ready_at - loop.time()))
+        async with asyncio.timeout(RELAY_CONNECT_TIMEOUT):
+            reader, writer = await asyncio.open_connection(
+                config.host, config.port, ssl=context, ssl_shutdown_timeout=3
+            )
         try:
-            async with asyncio.timeout(10):
-                reader, self.upstream = await asyncio.open_connection(
-                    config.host, config.port, ssl=context, ssl_shutdown_timeout=3
-                )
-            ssl_object = self.upstream.get_extra_info("ssl_object")
-            digest = hashlib.sha256(
-                ssl_object.getpeercert(binary_form=True)
-            ).hexdigest()
+            ssl_object = writer.get_extra_info("ssl_object")
+            certificate = (
+                ssl_object.getpeercert(binary_form=True) if ssl_object else None
+            )
+            if not certificate:
+                raise ssl.SSLError("FoxCloud certificate missing")
+            digest = hashlib.sha256(certificate).hexdigest()
             if not hmac.compare_digest(digest, config.cert_sha256.lower()):
                 raise ssl.SSLError("FoxCloud certificate pin mismatch")
-        except (OSError, TimeoutError):
-            self.record_relay_failure()
+        except (OSError, ValueError):
+            writer.close()
+            await asyncio.gather(writer.wait_closed(), return_exceptions=True)
             raise
-        self.downstream_task = asyncio.create_task(self.relay_downlink(reader))
+        return reader, writer
 
-    def record_relay_failure(self) -> None:
-        delay, _ = self.server.relay_backoff.get(self.serial, (0, 0))
-        delay = min(max(delay * 2, 1), 30)
-        self.server.relay_backoff[self.serial] = (
+    def attach(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        self.upstream = writer
+        self.relay_deadline = (
+            asyncio.get_running_loop().time() + RELAY_STARTUP_READ_TIMEOUT
+        )
+        self.waiting_for_report = True
+        self.downstream_task = asyncio.create_task(self.relay_downlink(reader, writer))
+        self.debug("FoxCloud TLS verified, waiting for first telemetry")
+
+    async def start_relay(self, config: RelayConfig) -> None:
+        retry = self.server.relay_backoff.get(self.serial)
+        if retry and (
+            retry.local_next or asyncio.get_running_loop().time() < retry.ready_at
+        ):
+            retry.local_next = False
+            self.debug("FoxCloud retry deferred, using local bootstrap")
+            return
+        self.debug("Connecting to FoxCloud (timeout %ss)", RELAY_CONNECT_TIMEOUT)
+        self.server.callbacks.on_relay_status(self.serial, RelayStatus.CONNECTING)
+        try:
+            self.attach(*await self.connect_upstream(config))
+        except (OSError, EOFError, TimeoutError, ValueError) as error:
+            # Nothing has been forwarded. The original registration is still valid.
+            # Socket errors can include the configured address.
+            detail = (
+                str(error) if isinstance(error, ssl.SSLError) else type(error).__name__
+            )
+            self.record_relay_failure(f"connection failed: {detail}")
+
+    def record_relay_failure(self, reason: str) -> None:
+        if (
+            self.writer.is_closing()
+            or self.server.sessions.get(self.serial) is not self
+        ):
+            return
+        previous = self.server.relay_backoff.get(self.serial)
+        delay = (
+            min(previous.delay * 2, RELAY_RETRY_MAX) if previous else RELAY_RETRY_MIN
+        )
+        # Once upstream owns the exchange, never inject a local ACK mid-session.
+        # Reserve one fresh registration for fallback even after a slow reconnect.
+        local_next = self.upstream is not None and not self.logged_in
+        self.server.relay_backoff[self.serial] = RelayRetry(
+            delay, asyncio.get_running_loop().time() + delay, local_next
+        )
+        self.debug(
+            "FoxCloud %s, local fallback %s, retry after %ss",
+            reason,
+            "on next registration" if local_next else "now",
             delay,
-            asyncio.get_running_loop().time() + delay,
         )
 
-    async def relay_downlink(self, reader: asyncio.StreamReader) -> None:
+    def current(self) -> bool:
+        return (
+            not self.writer.is_closing()
+            and self.server.sessions.get(self.serial) is self
+        )
+
+    def relay_lost(self, writer: asyncio.StreamWriter, reason: str) -> None:
+        if writer is not self.upstream or not self.current():
+            return
+        self.record_relay_failure(reason)
+        writer.close()
+        if not self.logged_in:
+            # The logger may still be waiting for a cloud ACK.
+            self.close()
+            return
+        self.upstream = None
+        self.server.callbacks.on_relay_status(self.serial, RelayStatus.LOCAL_FALLBACK)
+        if self.downstream_task is not asyncio.current_task() and self.downstream_task:
+            self.downstream_task.cancel()
+        self.schedule_recovery()
+
+    def schedule_recovery(self) -> None:
+        if self.startup.ready:
+            self.downstream_task = asyncio.create_task(self.recover())
+        else:
+            self.debug(
+                "Incomplete FoxCloud startup cache, waiting for new registration"
+            )
+
+    async def recover(self) -> None:
+        config = self.server.relay[self.serial]
+        while self.current():
+            retry = self.server.relay_backoff[self.serial]
+            await asyncio.sleep(
+                max(0, retry.ready_at - asyncio.get_running_loop().time())
+            )
+            if not self.current():
+                return
+            self.debug(
+                "Retrying FoxCloud with %d startup announcements",
+                len(self.startup.metadata),
+            )
+            writer = None
+            try:
+                reader, writer = await self.connect_upstream(config)
+                async with asyncio.timeout(RELAY_CONNECT_TIMEOUT):
+                    await self.startup.replay(reader, writer)
+                if not self.current():
+                    return
+                self.attach(reader, writer)
+                self.debug("FoxCloud startup replay acknowledged")
+                return
+            except (OSError, EOFError, ValueError) as error:
+                self.record_relay_failure(f"recovery failed: {type(error).__name__}")
+            finally:
+                if writer is not None and writer is not self.upstream:
+                    writer.close()
+
+    async def relay_downlink(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        reason = "closed the connection"
         try:
-            while data := await reader.read(4096):
+            while self.current() and writer is self.upstream:
+                data = await reader.read(4096)
+                if not data:
+                    break
+                if not self.current() or writer is not self.upstream:
+                    return
+                self.debug("FoxCloud downlink (%d bytes)", len(data))
                 self.writer.write(data)
                 await self.writer.drain()
         except (OSError, TimeoutError) as error:
-            _LOGGER.debug("FoxCloud downlink ended: %s", error)
+            reason = f"downlink failed: {type(error).__name__}"
         finally:
-            if not self.writer.is_closing():
-                self.record_relay_failure()
-                self.close()
+            self.relay_lost(writer, reason)
+
+    def forward(self, frame: p.Frame, writer: asyncio.StreamWriter) -> None:
+        # Never block the logger reader on a stalled cloud transport.
+        try:
+            if writer.is_closing() or writer.transport.get_write_buffer_size() >= 65536:
+                raise ConnectionError("cloud transport stalled")
+            writer.write(frame.raw)
+        except OSError as error:
+            self.relay_lost(writer, f"uplink failed: {type(error).__name__}")
+            return
+        if p.is_telemetry(frame) and self.waiting_for_report:
+            self.waiting_for_report = False
+            self.server.relay_backoff.pop(self.serial, None)
+            if not self.logged_in:
+                self.login()
+            else:
+                self.server.callbacks.on_relay_status(
+                    self.serial, RelayStatus.CONNECTED
+                )
+                self.debug("FoxCloud relay recovered on fresh telemetry")
+        elif frame.family == "7f":
+            self.debug(
+                "FoxCloud uplink type 0x%02x (%d bytes)",
+                frame.device[0],
+                len(frame.raw),
+            )
 
     async def handle_frame(self, frame: p.Frame) -> None:
         if self.control.is_our_frame(frame):
@@ -285,19 +484,31 @@ class Session:
             if previous := self.server.sessions.get(serial):
                 previous.close()
             self.server.sessions[serial] = self
+            self.relay_enabled = relay.enabled
+            self.debug("Logger registration accepted (relay=%s)", relay.enabled)
             if relay.enabled:
-                await self.connect_upstream(relay)
+                await self.start_relay(relay)
+                if (
+                    self.server.sessions.get(serial) is not self
+                    or self.writer.is_closing()
+                ):
+                    return
+        if self.relay_enabled and not self.received_telemetry:
+            self.startup.observe(frame)
         if self.upstream:
-            self.upstream.write(frame.raw)
-            await self.upstream.drain()
-            if not self.logged_in and p.is_telemetry(frame):
-                self.login()
-                self.server.relay_backoff.pop(self.serial, None)
-        elif response := self.bootstrap.response_for(frame):
+            self.forward(frame, self.upstream)
+        elif not self.logged_in and (response := self.bootstrap.response_for(frame)):
             self.writer.write(response)
             await self.writer.drain()
+            if (
+                self.writer.is_closing()
+                or self.server.sessions.get(self.serial) is not self
+            ):
+                return
             if self.bootstrap.step == 3:
                 self.login()
+                if self.relay_enabled:
+                    self.schedule_recovery()
         if p.is_product_info(frame):
             self.info.update(p.product_info(frame))
             self.server.callbacks.on_module_info(self.serial, self.info.copy())
@@ -312,10 +523,22 @@ class Session:
             self.role, self.root = "follower", root
             self.server.callbacks.on_mesh_role(self.serial, self.role, self.root)
         elif self.logged_in and p.is_telemetry(frame):
+            if not self.received_telemetry:
+                self.received_telemetry = True
+                self.debug(
+                    "First telemetry received (%s)",
+                    "relay" if self.upstream else "local",
+                )
             self.telemetry(frame.payload)
 
     def login(self) -> None:
         self.logged_in = True
+        if self.relay_enabled:
+            status = (
+                RelayStatus.CONNECTED if self.upstream else RelayStatus.LOCAL_FALLBACK
+            )
+            self.server.callbacks.on_relay_status(self.serial, status)
+            self.debug("FoxCloud relay status: %s", status)
         self.server.callbacks.on_login(
             self.serial, self.writer.get_extra_info("peername")[0]
         )

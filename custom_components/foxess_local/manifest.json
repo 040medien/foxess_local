@@ -25,5 +25,5 @@
   "loggers": [
     "custom_components.foxess_local"
   ],
-  "version": "0.2.6"
+  "version": "0.2.7"
 }

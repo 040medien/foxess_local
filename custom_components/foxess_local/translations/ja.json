@@ -239,7 +239,14 @@
         "name": "最終テレメトリ受信"
       },
       "relay_status": {
-        "name": "FoxCloud Relay の状態"
+        "name": "FoxCloud Relay の状態",
+        "state": {
+          "disabled": "無効",
+          "disconnected": "未接続",
+          "connecting": "接続中",
+          "connected": "接続済み",
+          "local_fallback": "ローカル動作に切り替え"
+        }
       },
       "last_fault_code": {
         "name": "最新エラーコード"

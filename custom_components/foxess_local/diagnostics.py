@@ -28,6 +28,7 @@ async def async_get_config_entry_diagnostics(_hass, entry: FoxessConfigEntry) ->
                     "relay_host": item.data.get("relay_host"),
                     "root_serial": item.data.get("root_serial"),
                     "peer_ip": hub.peers.get(item.data["serial"]),
+                    "relay_status": hub.coordinator(item.data["serial"]).relay_status,
                     "connected": hub.coordinator(item.data["serial"]).connected,
                 }
                 for item in entry.subentries.values()

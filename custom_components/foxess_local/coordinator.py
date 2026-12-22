@@ -9,6 +9,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from .foxess_core.server import RelayStatus
 from .foxess_core.telemetry import Telemetry
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,7 +36,7 @@ class FoxessInverterCoordinator(DataUpdateCoordinator[Telemetry | None]):
         self.mesh_role = ""
         self.mesh_root_serial = ""
         self.active_power_limit: int | None = None
-        self.relay_status = "disabled"
+        self.relay_status = RelayStatus.DISABLED
         self._cancel_stale = None
 
     @callback

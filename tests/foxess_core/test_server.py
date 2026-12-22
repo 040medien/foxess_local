@@ -1,10 +1,14 @@
 """Exercise the shared TLS server with simulated logger connections."""
 
 import asyncio
+import hashlib
+import logging
 import ssl
 from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import Mock
+
+import pytest
 
 from custom_components.foxess_local.foxess_core import cert, protocol
 from custom_components.foxess_local.foxess_core import server as server_module
@@ -126,52 +130,168 @@ async def test_pending_power_limit_retries_on_reconnect() -> None:
         await server.stop()
 
 
-async def test_relay_rejects_unpinned_peer_before_forwarding() -> None:
-    seen = asyncio.get_running_loop().create_future()
+SERIAL = "60MLAB000000001"
+REGISTRATION = _frame(b"\x01\x00\x02\x02\x0f" + SERIAL.encode() + b"\x05v2.02\0\0")
+TELEMETRY = (
+    Path(__file__).resolve().parents[1] / "fixtures" / "m1_telemetry.bin"
+).read_bytes()
+
+
+@asynccontextmanager
+async def _relay_pair(*, wrong_pin=False, refused=False):
+    """Run the actual TLS listener between a test logger and a controlled cloud."""
     pem = cert.generate_self_signed_cert_pem()
     context = cert.build_server_ssl_context(*pem)
+    pin = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem[0])).hexdigest()
+    connections = asyncio.Queue()
+    writers = []
 
-    async def upstream(reader, writer):
-        try:
-            seen.set_result(await reader.read())
-        finally:
-            writer.close()
-            await writer.wait_closed()
+    def accept(reader, writer):
+        writers.append(writer)
+        connections.put_nowait((reader, writer))
 
-    upstream_listener = await asyncio.start_server(
-        upstream, "127.0.0.1", 0, ssl=context
-    )
+    cloud = await asyncio.start_server(accept, "127.0.0.1", 0, ssl=context)
+    port = cloud.sockets[0].getsockname()[1]
+    if refused:
+        cloud.close()
     server = FoxessTlsServer(Mock(), context)
     await server.start("127.0.0.1", 0)
-    serial = "60MLAB000000001"
-    port = server.listener.sockets[0].getsockname()[1]
-    upstream_port = upstream_listener.sockets[0].getsockname()[1]
     server.configure(
-        serial,
-        RelayConfig(True, "127.0.0.1", upstream_port, "0" * 64),
+        SERIAL,
+        RelayConfig(True, "127.0.0.1", port, "0" * 64 if wrong_pin else pin),
         control_enabled=False,
     )
-    context_client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context_client.check_hostname = False
-    context_client.verify_mode = ssl.CERT_NONE
-    try:
+    client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    client.check_hostname = False
+    client.verify_mode = ssl.CERT_NONE
+
+    async def register():
         reader, writer = await asyncio.open_connection(
-            "127.0.0.1", port, ssl=context_client
+            "127.0.0.1", server.listener.sockets[0].getsockname()[1], ssl=client
         )
-        try:
-            writer.write(
-                _frame(b"\x01\x00\x01\x31\x0f" + serial.encode() + b"\x05v1.31\x00\x00")
-            )
-            await writer.drain()
-            assert await asyncio.wait_for(reader.read(), 2) == b""
-            assert await asyncio.wait_for(seen, 2) == b""
-        finally:
+        writers.append(writer)
+        writer.write(REGISTRATION)
+        await writer.drain()
+        return reader, writer
+
+    try:
+        async with asyncio.timeout(5):
+            yield server, register, connections
+    finally:
+        cloud.close()
+        for writer in writers:
+            writer.close()
+        await server.stop()
+        await asyncio.gather(
+            *(w.wait_closed() for w in writers), return_exceptions=True
+        )
+        await cloud.wait_closed()
+
+
+async def _assert_local_fallback(server, reader, writer):
+    received = asyncio.Event()
+    server.callbacks.on_telemetry.side_effect = lambda *_: received.set()
+    for payload in (None, bytes(4), bytes(1)):
+        if payload is not None:
+            writer.write(_frame(payload))
+        assert protocol.parse_frame(await _read_frame(reader)).valid_crc
+    writer.write(TELEMETRY)
+    await received.wait()
+    server.callbacks.on_relay_status.assert_called_with(SERIAL, "local_fallback")
+    assert server.callbacks.on_telemetry.call_args.args[0] == SERIAL
+    assert server.relay[SERIAL].enabled
+
+
+@pytest.mark.parametrize("failure", ["refused", "pin", "timeout"])
+async def test_relay_connect_failure_keeps_logger(failure, caplog, monkeypatch):
+    caplog.set_level(logging.DEBUG, logger=server_module.__name__)
+    if failure == "timeout":
+        monkeypatch.setattr(server_module, "RELAY_CONNECT_TIMEOUT", 0)
+    async with _relay_pair(
+        wrong_pin=failure == "pin", refused=failure == "refused"
+    ) as (server, register, cloud):
+        reader, writer = await register()
+        await _assert_local_fallback(server, reader, writer)
+        if failure == "pin":
+            untrusted, _ = await cloud.get()
+            assert await untrusted.read() == b""
+            assert "certificate pin mismatch" in caplog.text
+        else:
+            assert (
+                "ConnectionRefusedError" if failure == "refused" else "TimeoutError"
+            ) in caplog.text
+        assert "local fallback now" in caplog.text
+        assert SERIAL not in caplog.text
+        assert server.relay_backoff[SERIAL].delay == 30
+        # A reconnect during cooldown must be answered without another TLS attempt.
+        writer.close()
+        reader, writer = await register()
+        await _assert_local_fallback(server, reader, writer)
+        assert server.relay_backoff[SERIAL].delay == 30
+        assert cloud.empty()
+        server.configure(SERIAL, RelayConfig(), control_enabled=False)
+        assert not server.relay_backoff
+        assert await reader.read() == b""
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "disabled")
+
+
+@pytest.mark.parametrize("failure", ["early_eof", "timeout"])
+async def test_relay_loss_uses_fresh_registration_then_recovers(
+    failure, caplog, monkeypatch
+):
+    caplog.set_level(logging.DEBUG, logger=server_module.__name__)
+    if failure == "timeout":
+        monkeypatch.setattr(server_module, "RELAY_STARTUP_READ_TIMEOUT", 0.15)
+    async with _relay_pair() as (server, register, cloud):
+        reader, writer = await register()
+        upstream, downstream = await cloud.get()
+        assert await _read_frame(upstream) == REGISTRATION
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "connecting")
+        if failure == "timeout":
+            # Other frames must not reset the first-telemetry deadline.
+            async def heartbeat():
+                while not writer.is_closing():
+                    writer.write(_frame(bytes(38)))
+                    await asyncio.sleep(0.02)
+
+            task = asyncio.create_task(heartbeat())
+            try:
+                assert await reader.read() == b""
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            assert "no first telemetry" in caplog.text
+        else:
+            downstream.close()
+            assert await reader.read() == b""
+            assert "closed the connection" in caplog.text
+        await asyncio.gather(*tuple(server.tasks))
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "disconnected")
+        server.callbacks.on_login.assert_not_called()
+        retry = server.relay_backoff[SERIAL]
+        retry.ready_at = 0  # Even a late reconnect must get one clean local bootstrap.
+        reader, writer = await register()
+        await _assert_local_fallback(server, reader, writer)
+        assert cloud.empty()
+        writer.close()
+        reader, writer = await register()
+        upstream, downstream = await cloud.get()
+        assert await _read_frame(upstream) == REGISTRATION
+        writer.write(TELEMETRY)
+        assert await _read_frame(upstream) == TELEMETRY
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "connected")
+        assert not server.relay_backoff
+
+
+async def test_repeated_outages_back_off_without_delaying_local_login():
+    async with _relay_pair(refused=True) as (server, register, _):
+        for delay in (30, 60, 120, 240, 300, 300):
+            reader, writer = await register()
+            await _assert_local_fallback(server, reader, writer)
+            assert server.relay_backoff[SERIAL].delay == delay
+            server.relay_backoff[SERIAL].ready_at = 0
             writer.close()
             await writer.wait_closed()
-    finally:
-        await server.stop()
-        upstream_listener.close()
-        await upstream_listener.wait_closed()
 
 
 async def test_stop_disconnects_active_loggers() -> None:
@@ -276,3 +396,139 @@ async def test_relay_waits_for_telemetry_and_strips_injected_write_echo(
         await server.stop()
         upstream_listener.close()
         await upstream_listener.wait_closed()
+
+
+REQUESTS = (REGISTRATION, _frame(bytes(4), b"\x2cabc"), _frame(bytes(1), b"\x2babc"))
+ACKS = (
+    _frame(b"\x01\x01\x01\0\0", b"\xaaXYZ"),
+    _frame(b"", b"\xacXYZ"),
+    _frame(b"\x01", b"\xabXYZ"),
+)
+MODULE = protocol.make_frame(
+    b"~~", b"\x06\0\0\0", 0, b"M10300".ljust(38, b"\0"), b"\xe7\xe7"
+)
+MESH = protocol.make_frame(
+    b"\x7f\x7f", b"\x3fabc", 1, b"\x01\x05\x01\x02\x0f60MLAB000000002", b"\xf7\xf7"
+)
+COMMAND = protocol.make_frame(
+    b"\x7f\x7f", b"\x11abc", 1, bytes.fromhex("0104277e001c"), b"\xf7\xf7"
+)
+
+
+@pytest.mark.parametrize("failure", ["bad_ack", "timeout", "eof", "backpressure"])
+async def test_live_recovery_keeps_logger_and_replays_only_startup(
+    monkeypatch, failure
+):
+    monkeypatch.setattr(server_module, "RELAY_RETRY_MIN", 0.03)
+    monkeypatch.setattr(server_module, "RELAY_CONNECT_TIMEOUT", 0.3)
+    async with _relay_pair() as (server, register, cloud):
+        reader, writer = await register()
+        upstream, downstream = await cloud.get()
+        for index, (request, ack) in enumerate(zip(REQUESTS, ACKS, strict=True)):
+            if index:
+                writer.write(request)
+            assert await _read_frame(upstream) == request
+            downstream.write(ack)
+            assert await _read_frame(reader) == ack
+        writer.write(MESH + MODULE + MODULE + TELEMETRY)
+        for frame in (MESH, MODULE, MODULE, TELEMETRY):
+            assert await _read_frame(upstream) == frame
+        session = server.sessions[SERIAL]
+        if failure == "backpressure":
+            monkeypatch.setattr(
+                session.upstream.transport, "get_write_buffer_size", lambda: 65536
+            )
+            writer.write(TELEMETRY)
+        else:
+            downstream.close()
+        upstream, downstream = await cloud.get()
+        assert await _read_frame(upstream) == REGISTRATION
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "local_fallback")
+        if failure == "bad_ack":
+            downstream.write(ACKS[1] + ACKS[2])
+        elif failure != "timeout":
+            downstream.close()
+        writer.write(TELEMETRY)
+        upstream, downstream = await cloud.get()
+        assert server.relay_backoff[SERIAL].delay == 0.06
+        for index, (request, ack) in enumerate(zip(REQUESTS, ACKS, strict=True)):
+            assert await _read_frame(upstream) == request
+            downstream.write(ack[:3])
+            downstream.write(ack[3:] + (COMMAND if index == 2 else b""))
+        assert await _read_frame(reader) == COMMAND
+        for frame in (MESH, MODULE, MODULE):
+            assert await _read_frame(upstream) == frame
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "local_fallback")
+        writer.write(TELEMETRY)
+        assert await _read_frame(upstream) == TELEMETRY
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "connected")
+        assert server.sessions[SERIAL] is session
+        assert not server.relay_backoff
+        assert server.callbacks.on_telemetry.call_count == 3 + (
+            failure == "backpressure"
+        )
+        server.callbacks.on_login.assert_called_once()
+        server.callbacks.on_disconnect.assert_not_called()
+
+
+async def test_local_bootstrap_recovery_cancelled_on_disable(monkeypatch):
+    monkeypatch.setattr(server_module, "RELAY_RETRY_MIN", 0.03)
+    async with _relay_pair() as (server, register, cloud):
+        _, _first = await register()
+        upstream, downstream = await cloud.get()
+        assert await _read_frame(upstream) == REGISTRATION
+        downstream.close()
+        await asyncio.gather(*tuple(server.tasks))
+        reader, writer = await register()
+        for index, request in enumerate(REQUESTS):
+            if index:
+                writer.write(request)
+            assert protocol.parse_frame(await _read_frame(reader)).valid_crc
+        writer.write(TELEMETRY)
+        upstream, downstream = await cloud.get()
+        assert await _read_frame(upstream) == REGISTRATION
+        server.configure(SERIAL, RelayConfig(), control_enabled=False)
+        assert await upstream.read() == b""
+        assert await reader.read() == b""
+        assert not server.relay_backoff
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "disabled")
+
+
+async def test_initial_refusal_recovers_without_second_logger_login(monkeypatch):
+    monkeypatch.setattr(server_module, "RELAY_RETRY_MIN", 0.03)
+    connect = server_module.Session.connect_upstream
+    attempts = 0
+
+    async def refuse_once(session, config):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise ConnectionRefusedError
+        return await connect(session, config)
+
+    monkeypatch.setattr(server_module.Session, "connect_upstream", refuse_once)
+    async with _relay_pair() as (server, register, cloud):
+        reader, writer = await register()
+        for index, request in enumerate(REQUESTS):
+            if index:
+                writer.write(request)
+            assert protocol.parse_frame(await _read_frame(reader)).valid_crc
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "local_fallback")
+        upstream, downstream = await cloud.get()
+        report = asyncio.Event()
+        server.callbacks.on_telemetry.side_effect = lambda *_: report.set()
+        for request, ack in zip(REQUESTS, ACKS, strict=True):
+            assert await _read_frame(upstream) == request
+            # Keep delivering local reports even when the ACK is outstanding.
+            report.clear()
+            writer.write(TELEMETRY)
+            await report.wait()
+            downstream.write(ack)
+        downstream.write(COMMAND)
+        assert await _read_frame(reader) == COMMAND
+        writer.write(TELEMETRY)
+        assert await _read_frame(upstream) == TELEMETRY
+        assert server.callbacks.on_telemetry.call_count == 4
+        server.callbacks.on_login.assert_called_once()
+        server.callbacks.on_disconnect.assert_not_called()
+        server.callbacks.on_relay_status.assert_called_with(SERIAL, "connected")

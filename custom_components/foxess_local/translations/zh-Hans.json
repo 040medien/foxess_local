@@ -239,7 +239,14 @@
         "name": "最后遥测时间"
       },
       "relay_status": {
-        "name": "FoxCloud Relay 状态"
+        "name": "FoxCloud Relay 状态",
+        "state": {
+          "disabled": "已禁用",
+          "disconnected": "已断开",
+          "connecting": "正在连接",
+          "connected": "已连接",
+          "local_fallback": "已切换到本地模式"
+        }
       },
       "last_fault_code": {
         "name": "最近故障代码"

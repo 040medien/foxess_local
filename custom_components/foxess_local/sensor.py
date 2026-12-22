@@ -19,6 +19,7 @@ from homeassistant.const import (
 )
 
 from .entity import FoxessEntity, register_platform
+from .foxess_core.server import RelayStatus
 from .foxess_core.telemetry import supports_ac_fault_history
 
 PARALLEL_UPDATES = 0
@@ -89,6 +90,9 @@ class DiagnosticSensor(FoxessEntity, SensorEntity):
         super().__init__(coordinator, key)
         self.key = key
         self.telemetry = telemetry
+        if key == "relay_status":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = [status.value for status in RelayStatus]
         if timestamp:
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
 

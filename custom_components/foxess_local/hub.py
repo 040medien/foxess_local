@@ -22,7 +22,7 @@ from .const import (
 )
 from .coordinator import FoxessInverterCoordinator
 from .foxess_core.cert import build_server_ssl_context, generate_self_signed_cert_pem
-from .foxess_core.server import FoxessTlsServer, RelayConfig
+from .foxess_core.server import FoxessTlsServer, RelayConfig, RelayStatus
 from .foxess_core.telemetry import Telemetry
 
 
@@ -91,13 +91,12 @@ class FoxessHub:
         for subentry in self.entry.subentries.values():
             data = subentry.data
             serial = data["serial"]
-            coordinator = self.coordinator(serial)
+            self.coordinator(serial)
             relay = RelayConfig(
                 enabled=data.get("relay", False),
                 host=data.get("relay_host", RelayConfig.host),
                 port=data.get("relay_port", RelayConfig.port),
             )
-            coordinator.relay_status = "enabled" if relay.enabled else "disabled"
             self.server.configure(
                 serial, relay, control_enabled=data.get("control", False)
             )
@@ -122,6 +121,12 @@ class FoxessHub:
             waiters.discard(future)
             if not waiters:
                 self._waiters.pop(serial, None)
+
+    @callback
+    def on_relay_status(self, serial: str, status: RelayStatus) -> None:
+        coordinator = self.coordinator(serial)
+        coordinator.relay_status = status
+        coordinator.async_update_listeners()
 
     @callback
     def on_login(self, serial: str, peer_ip: str) -> None:

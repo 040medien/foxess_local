@@ -61,14 +61,16 @@ async def test_registration_in_both_session_modes(prefix, relay_enabled):
     server = FoxessTlsServer(callbacks, ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER))
     server.relay[SERIAL] = RelayConfig(enabled=relay_enabled)
     writer = Mock()
+    writer.is_closing.return_value = False
     writer.drain = AsyncMock()
     writer.get_extra_info.return_value = ("127.0.0.1", 12345)
     session = Session(server, asyncio.StreamReader(), writer)
     upstream = Mock()
-    upstream.drain = AsyncMock()
+    upstream.is_closing.return_value = False
+    upstream.transport.get_write_buffer_size.return_value = 0
 
     async def connect(config):
-        session.upstream = upstream
+        return asyncio.StreamReader(), upstream
 
     session.connect_upstream = AsyncMock(side_effect=connect)
     request = registration(prefix)
@@ -79,6 +81,9 @@ async def test_registration_in_both_session_modes(prefix, relay_enabled):
         upstream.write.assert_called_once_with(request.raw)
         writer.write.assert_not_called()
         assert session.bootstrap.step == 0
+        session.close()
+        writer.is_closing.return_value = True
+        await session.downstream_task
     else:
         session.connect_upstream.assert_not_called()
         writer.write.assert_called_once()

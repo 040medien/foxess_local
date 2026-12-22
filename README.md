@@ -19,6 +19,18 @@ both directions, including controller firmware updates that FoxCloud offers
 for your model. The Python gateway successfully transferred M1 controller
 firmware using the same FoxCloud protocol.
 
+Check **FoxCloud Relay status** to see whether the relay is disabled,
+disconnected, connecting, connected, or using local fallback. **Connected**
+means Home Assistant has received telemetry through the relay.
+
+If FoxCloud is unreachable or its certificate cannot be verified, Home
+Assistant continues locally. During **Local fallback**, local readings
+continue while FoxCloud updates pause. For supported M1 logins, FoxESS Local
+retries in the background after 30 seconds, doubling the delay up to five
+minutes. Cloud updates resume with fresh data on the same logger connection.
+If the initial login was interrupted or incomplete, recovery may need a new
+logger connection.
+
 ## Supported inverter families
 
 FoxESS Local targets the same Wi-Fi microinverter families as the

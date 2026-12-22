@@ -241,7 +241,14 @@
         "name": "Letzte Telemetrie"
       },
       "relay_status": {
-        "name": "Status des FoxCloud Relay"
+        "name": "Status des FoxCloud Relay",
+        "state": {
+          "disabled": "Deaktiviert",
+          "disconnected": "Getrennt",
+          "connecting": "Verbindung wird hergestellt",
+          "connected": "Verbunden",
+          "local_fallback": "Lokaler Ersatzbetrieb"
+        }
       },
       "last_fault_code": {
         "name": "Letzter Fehlercode"

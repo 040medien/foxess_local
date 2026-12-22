@@ -241,7 +241,14 @@
         "name": "Last telemetry seen"
       },
       "relay_status": {
-        "name": "FoxCloud Relay status"
+        "name": "FoxCloud Relay status",
+        "state": {
+          "disabled": "Disabled",
+          "disconnected": "Disconnected",
+          "connecting": "Connecting",
+          "connected": "Connected",
+          "local_fallback": "Local fallback"
+        }
       },
       "last_fault_code": {
         "name": "Last fault code"
