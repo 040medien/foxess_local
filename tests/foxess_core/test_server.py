@@ -85,6 +85,35 @@ async def test_two_loggers_replacement_and_mesh_telemetry() -> None:
         await server.stop()
 
 
+async def test_rejected_peer_leaves_session_and_power_limit_alone() -> None:
+    serial = "60MLAB000000001"
+    callbacks = Mock()
+    callbacks.accept_peer.return_value = True
+    server = FoxessTlsServer(
+        callbacks, cert.build_server_ssl_context(*cert.generate_self_signed_cert_pem())
+    )
+    server.configure(serial, RelayConfig(), control_enabled=True)
+    await server.start("127.0.0.1", 0)
+    try:
+        port = server.listener.sockets[0].getsockname()[1]
+        async with _logger(port, serial):
+            session = server.sessions[serial]
+            pending = server.set_desired_active_power_limit(serial, 50)
+            callbacks.reset_mock()
+            callbacks.accept_peer.return_value = False
+            with pytest.raises((asyncio.IncompleteReadError, ConnectionError)):
+                async with _logger(port, serial):
+                    pass
+            callbacks.accept_peer.assert_called_once_with(serial, "127.0.0.1")
+            assert server.sessions[serial] is session
+            assert not session.writer.is_closing()
+            assert server.pending_active_power_limit(serial) == (50, pending)
+            callbacks.on_login.assert_not_called()
+            callbacks.on_disconnect.assert_not_called()
+    finally:
+        await server.stop()
+
+
 async def test_pending_power_limit_retries_on_reconnect() -> None:
     callbacks = Mock()
     command_applied = asyncio.Event()

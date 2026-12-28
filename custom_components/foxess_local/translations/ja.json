@@ -25,6 +25,14 @@
         "data": {
           "approve": "このインバーターを承認する"
         }
+      },
+      "confirm_address": {
+        "title": "インバーターの新しいアドレスを確認",
+        "description": "インバーター {serial} は {old_ip} で承認されていますが、現在このシリアル番号のデバイスが {ip} から接続しています。ルーターでインバーターのアドレスがこれと一致する場合のみ承認してください。それまで接続はブロックされます。",
+        "submit": "選択を保存",
+        "data": {
+          "approve": "新しいアドレスを承認する"
+        }
       }
     },
     "error": {
@@ -39,7 +47,10 @@
       "invalid_device": "Bluetooth アドバタイズメントのインバーター名が無効です。",
       "use_inverter_subentry": "FoxESS Local を開き、「インバーターを追加」を使用してください。",
       "inverter_approved": "インバーターを承認しました。",
-      "inverter_ignored": "インバーターを無視しました。"
+      "inverter_ignored": "インバーターを無視しました。",
+      "address_updated": "インバーターのアドレスを更新しました。",
+      "address_rejected": "新しいアドレスを拒否しました。再度確認するには FoxESS Local を再読み込みしてください。",
+      "inverter_removed": "このインバーターは設定から削除されています。"
     }
   },
   "config_subentries": {

@@ -25,6 +25,14 @@
         "data": {
           "approve": "Approva questo inverter"
         }
+      },
+      "confirm_address": {
+        "title": "Conferma il nuovo indirizzo dell'inverter",
+        "description": "L'inverter {serial} è stato approvato all'indirizzo {old_ip}, ma ora un dispositivo si connette con il suo numero di serie da {ip}. Conferma solo se il router mostra che l'inverter ha questo indirizzo. Fino ad allora la connessione è bloccata.",
+        "submit": "Salva scelta",
+        "data": {
+          "approve": "Accetta il nuovo indirizzo"
+        }
       }
     },
     "error": {
@@ -39,7 +47,10 @@
       "invalid_device": "L'annuncio Bluetooth ha un nome inverter non valido.",
       "use_inverter_subentry": "Apri FoxESS Local e usa Aggiungi inverter.",
       "inverter_approved": "Inverter approvato.",
-      "inverter_ignored": "Inverter ignorato."
+      "inverter_ignored": "Inverter ignorato.",
+      "address_updated": "Indirizzo dell'inverter aggiornato.",
+      "address_rejected": "Nuovo indirizzo rifiutato. Ricarica FoxESS Local per ricevere di nuovo la richiesta.",
+      "inverter_removed": "Questo inverter non è più configurato."
     }
   },
   "config_subentries": {

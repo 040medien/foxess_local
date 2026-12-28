@@ -7,7 +7,7 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -210,7 +210,11 @@ async def test_wifi_flow_waits_for_login_after_bluetooth_reconnect_fails(
     flow._host = "192.168.1.10"
     flow._port = 14431
     session = AsyncMock()
-    hub = SimpleNamespace(commissioning=set(), login_generation={flow._serial: 7})
+    hub = SimpleNamespace(
+        commissioning=set(),
+        login_generation={flow._serial: 7},
+        peers={flow._serial: "192.0.2.2"},
+    )
     flow._get_entry = lambda: SimpleNamespace(runtime_data=hub)
 
     @asynccontextmanager
@@ -232,6 +236,7 @@ async def test_wifi_flow_waits_for_login_after_bluetooth_reconnect_fails(
     if logs_in:
         assert result["type"] == FlowResultType.CREATE_ENTRY
         assert result["unique_id"] == flow._serial
+        assert result["data"]["peer_ip"] == "192.0.2.2"
     else:
         assert result["step_id"] == "retry"
         assert result["errors"] == {"base": "ble_failed"}
@@ -250,6 +255,62 @@ async def test_discovery_cannot_approve_during_commissioning(
     result = await flow.async_step_confirm_inverter({"approve": True})
 
     assert result["reason"] == "inverter_setup_in_progress"
+
+
+@pytest.mark.parametrize("approve", [True, False])
+async def test_changed_address_needs_confirmation(
+    monkeypatch: pytest.MonkeyPatch, approve: bool
+) -> None:
+    config_flow = _import_config_flow(monkeypatch)
+    flow = config_flow.FoxessLocalConfigFlow()
+    flow.async_set_unique_id = AsyncMock()
+    serial = "60MLAB000000001"
+    hub = SimpleNamespace(
+        commissioning=set(),
+        declined_addresses=set(),
+        subentry=lambda _: SimpleNamespace(data={"peer_ip": "192.0.2.2"}),
+        async_set_address=Mock(),
+    )
+    flow._async_current_entries = lambda: [SimpleNamespace(runtime_data=hub)]
+
+    form = await flow.async_step_integration_discovery(
+        {"serial": serial, "peer_ip": "192.0.2.3", "address_changed": True}
+    )
+    assert form["step_id"] == "confirm_address"
+    assert form["description_placeholders"] == {
+        "serial": serial,
+        "ip": "192.0.2.3",
+        "old_ip": "192.0.2.2",
+    }
+    hub.async_set_address.assert_not_called()
+
+    result = await flow.async_step_confirm_address({"approve": approve})
+    if approve:
+        assert result["reason"] == "address_updated"
+        hub.async_set_address.assert_called_once_with(serial, "192.0.2.3")
+        assert not hub.declined_addresses
+    else:
+        assert result["reason"] == "address_rejected"
+        hub.async_set_address.assert_not_called()
+        assert hub.declined_addresses == {(serial, "192.0.2.3")}
+
+
+async def test_discovery_approval_stores_the_shown_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_flow = _import_config_flow(monkeypatch)
+    flow = config_flow.FoxessLocalConfigFlow()
+    flow._serial, flow._peer_ip = "60MLAB000000001", "192.0.2.2"
+    entry = SimpleNamespace(
+        subentries={}, runtime_data=SimpleNamespace(commissioning=set())
+    )
+    flow._async_current_entries = lambda: [entry]
+    flow.hass = Mock()
+
+    await flow.async_step_confirm_inverter({"approve": True})
+
+    added = flow.hass.config_entries.async_add_subentry.call_args.args[1]
+    assert dict(added.data) == {"serial": flow._serial, "peer_ip": "192.0.2.2"}
 
 
 @pytest.mark.parametrize(

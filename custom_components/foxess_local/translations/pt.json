@@ -25,6 +25,14 @@
         "data": {
           "approve": "Aprovar este inversor"
         }
+      },
+      "confirm_address": {
+        "title": "Confirmar o novo endereço do inversor",
+        "description": "O inversor {serial} foi aprovado em {old_ip}, mas um dispositivo liga-se agora com o seu número de série a partir de {ip}. Confirme apenas se o router mostrar que o inversor tem este endereço. Até lá, a ligação está bloqueada.",
+        "submit": "Guardar escolha",
+        "data": {
+          "approve": "Aceitar o novo endereço"
+        }
       }
     },
     "error": {
@@ -39,7 +47,10 @@
       "invalid_device": "O anúncio Bluetooth tem um nome de inversor inválido.",
       "use_inverter_subentry": "Abra o FoxESS Local e utilize Adicionar inversor.",
       "inverter_approved": "Inversor aprovado.",
-      "inverter_ignored": "Inversor ignorado."
+      "inverter_ignored": "Inversor ignorado.",
+      "address_updated": "Endereço do inversor atualizado.",
+      "address_rejected": "Novo endereço rejeitado. Recarregue o FoxESS Local para voltar a ser questionado.",
+      "inverter_removed": "Este inversor já não está configurado."
     }
   },
   "config_subentries": {

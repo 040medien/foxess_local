@@ -49,7 +49,8 @@ AIO and EVO families are outside the current support scope.
 
 ## Before you start
 
-- Reserve a stable LAN IPv4 address for Home Assistant in your router.
+- Reserve stable LAN IPv4 addresses for Home Assistant and each inverter in
+  your router.
 - Allow the inverter to reach Home Assistant over TCP port 14431. With Docker
   bridge networking, publish it with `-p 14431:14431/tcp`. Host networking
   uses the host's address and port directly.
@@ -111,6 +112,25 @@ the advertised IPv4 address, TCP port, Docker port mapping, and VLAN routing.
 You can wait again, edit the address and resend it, or submit the previous
 endpoint. When restoring to another listener, check that listener for a new
 logger login.
+
+### Inverter addresses
+
+FoxESS Local remembers the IP address each inverter was approved at and blocks
+connections that use its serial number from any other address. If the address
+changes, readings pause and Home Assistant shows a discovered FoxESS Local
+device asking you to confirm the new one. Check the address in your router
+before you accept it. After you reject an address, reload the integration to be
+asked again. Setting up the inverter again over Bluetooth also stores its
+current address.
+
+Inverters set up before this check was added keep the address of their first
+login after the update. A mesh follower is added automatically only when it
+connects from its approved root's address. Otherwise, you approve it like any
+other inverter.
+
+With Docker bridge networking, Home Assistant may see every connection coming
+from the Docker gateway. The address check cannot tell devices apart in that
+case, so use host networking where possible.
 
 ## Diagnostics and support
 

@@ -26,6 +26,14 @@
         "data": {
           "approve": "Wechselrichter zu FoxESS Local hinzufügen"
         }
+      },
+      "confirm_address": {
+        "title": "Neue Wechselrichter-Adresse bestätigen",
+        "description": "Der Wechselrichter {serial} wurde unter {old_ip} hinzugefügt, aber jetzt verbindet sich ein Gerät mit dieser Seriennummer von {ip}. Bestätige nur, wenn dein Router diese Adresse für den Wechselrichter anzeigt. Bis dahin bleibt die Verbindung blockiert.",
+        "submit": "Auswahl speichern",
+        "data": {
+          "approve": "Neue Adresse akzeptieren"
+        }
       }
     },
     "error": {
@@ -41,7 +49,10 @@
       "use_inverter_subentry": "Öffne FoxESS Local und verwende „Wechselrichter hinzufügen“.",
       "inverter_approved": "Der Wechselrichter wurde zu FoxESS Local hinzugefügt.",
       "inverter_setup_in_progress": "Dieser Wechselrichter wird bereits eingerichtet. Fahre im Dialog „Wechselrichter hinzufügen“ fort.",
-      "inverter_ignored": "Wechselrichter ignoriert."
+      "inverter_ignored": "Wechselrichter ignoriert.",
+      "address_updated": "Die Adresse des Wechselrichters wurde aktualisiert.",
+      "address_rejected": "Neue Adresse abgelehnt. Lade FoxESS Local neu, um erneut gefragt zu werden.",
+      "inverter_removed": "Dieser Wechselrichter ist nicht mehr eingerichtet."
     }
   },
   "config_subentries": {

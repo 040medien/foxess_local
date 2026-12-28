@@ -25,6 +25,14 @@
         "data": {
           "approve": "Approuver cet onduleur"
         }
+      },
+      "confirm_address": {
+        "title": "Confirmer la nouvelle adresse de l'onduleur",
+        "description": "L'onduleur {serial} a été approuvé à l'adresse {old_ip}, mais un appareil se connecte maintenant avec son numéro de série depuis {ip}. Confirmez uniquement si votre routeur indique que l'onduleur possède cette adresse. D'ici là, la connexion est bloquée.",
+        "submit": "Enregistrer le choix",
+        "data": {
+          "approve": "Accepter la nouvelle adresse"
+        }
       }
     },
     "error": {
@@ -39,7 +47,10 @@
       "invalid_device": "L'annonce Bluetooth contient un nom d'onduleur invalide.",
       "use_inverter_subentry": "Ouvrez FoxESS Local et utilisez Ajouter un onduleur.",
       "inverter_approved": "Onduleur approuvé.",
-      "inverter_ignored": "Onduleur ignoré."
+      "inverter_ignored": "Onduleur ignoré.",
+      "address_updated": "Adresse de l'onduleur mise à jour.",
+      "address_rejected": "Nouvelle adresse refusée. Rechargez FoxESS Local pour que la question soit posée à nouveau.",
+      "inverter_removed": "Cet onduleur n'est plus configuré."
     }
   },
   "config_subentries": {

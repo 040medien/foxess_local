@@ -49,19 +49,23 @@ def register_platform(
     ],
 ) -> None:
     hub = entry.runtime_data
-    added: set[str] = set()
+    # Keyed by subentry, so an inverter that is added again starts fresh.
+    added: dict[str, set[str]] = {}
 
     @callback
     def refresh() -> None:
+        for subentry_id in added.keys() - entry.subentries.keys():
+            del added[subentry_id]
         for subentry in entry.subentries.values():
             coordinator = hub.coordinator(subentry.data["serial"])
+            known = added.setdefault(subentry.subentry_id, set())
             entities = [
                 entity
                 for entity in factory(subentry, coordinator)
-                if entity.unique_id not in added
+                if entity.unique_id not in known
             ]
             if entities:
-                added.update(entity.unique_id for entity in entities)
+                known.update(entity.unique_id for entity in entities)
                 add_entities(entities, config_subentry_id=subentry.subentry_id)
 
     hub.platform_listeners.add(refresh)

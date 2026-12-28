@@ -26,6 +26,14 @@
         "data": {
           "approve": "Approve this inverter"
         }
+      },
+      "confirm_address": {
+        "title": "Confirm new inverter address",
+        "description": "Inverter {serial} was approved at {old_ip}, but a device now connects with its serial from {ip}. Confirm only if your router shows that the inverter has this address. Until then, the connection is blocked.",
+        "submit": "Save choice",
+        "data": {
+          "approve": "Accept the new address"
+        }
       }
     },
     "error": {
@@ -41,7 +49,10 @@
       "use_inverter_subentry": "Open FoxESS Local and use Add inverter.",
       "inverter_approved": "Inverter approved.",
       "inverter_setup_in_progress": "This inverter is already being set up. Continue in the Add inverter dialog.",
-      "inverter_ignored": "Inverter ignored."
+      "inverter_ignored": "Inverter ignored.",
+      "address_updated": "Inverter address updated.",
+      "address_rejected": "New address rejected. Reload FoxESS Local to be asked again.",
+      "inverter_removed": "This inverter is no longer configured."
     }
   },
   "config_subentries": {

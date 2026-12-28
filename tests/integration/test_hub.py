@@ -42,6 +42,7 @@ async def test_hub_login_staleness_and_diagnostics(tmp_path) -> None:
                     "serial": serial,
                     "address": "00:11:22:33:44:55",
                     "relay": True,
+                    "peer_ip": "192.0.2.2",
                 },
                 "title": serial,
                 "unique_id": serial,
@@ -77,7 +78,8 @@ async def test_hub_login_staleness_and_diagnostics(tmp_path) -> None:
         assert coordinator.data.generation_kwh == 0
         data = str(await async_get_config_entry_diagnostics(hass, entry))
         assert not any(
-            secret in data for secret in (serial, "00:11:22:33:44:55", "192.0.2.1")
+            secret in data
+            for secret in (serial, "00:11:22:33:44:55", "192.0.2.1", "192.0.2.2")
         )
         assert "PRIVATE KEY" not in data
     finally:

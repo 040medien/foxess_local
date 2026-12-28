@@ -25,6 +25,14 @@
         "data": {
           "approve": "批准此逆变器"
         }
+      },
+      "confirm_address": {
+        "title": "确认逆变器的新地址",
+        "description": "逆变器 {serial} 已在 {old_ip} 获得批准，但现在有设备使用其序列号从 {ip} 连接。仅当路由器显示逆变器使用此地址时才确认。在此之前，连接将被阻止。",
+        "submit": "保存选择",
+        "data": {
+          "approve": "接受新地址"
+        }
       }
     },
     "error": {
@@ -39,7 +47,10 @@
       "invalid_device": "蓝牙广播中的逆变器名称无效。",
       "use_inverter_subentry": "请打开 FoxESS Local 并使用“添加逆变器”。",
       "inverter_approved": "已批准逆变器。",
-      "inverter_ignored": "已忽略逆变器。"
+      "inverter_ignored": "已忽略逆变器。",
+      "address_updated": "逆变器地址已更新。",
+      "address_rejected": "已拒绝新地址。重新加载 FoxESS Local 后会再次询问。",
+      "inverter_removed": "此逆变器已不再配置。"
     }
   },
   "config_subentries": {

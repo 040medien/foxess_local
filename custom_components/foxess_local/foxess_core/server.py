@@ -61,6 +61,7 @@ class RelayRetry:
 
 
 class FoxessServerCallbacks(Protocol):
+    def accept_peer(self, serial: str, peer_ip: str) -> bool: ...
     def on_relay_status(self, serial: str, status: RelayStatus) -> None: ...
     def on_login(self, serial: str, peer_ip: str) -> None: ...
     def on_telemetry(self, serial: str, telemetry: Telemetry) -> None: ...
@@ -188,6 +189,7 @@ class Session:
         self.server = server
         self.reader = reader
         self.writer = writer
+        self.peer_ip: str = (writer.get_extra_info("peername") or ("",))[0]
         self.control = LocalControl(writer)
         self.bootstrap = p.BootstrapResponder()
         self.serial = ""
@@ -479,6 +481,11 @@ class Session:
             serial = p.startup_registration_serial(frame)
             if not serial:
                 return
+            # Check before touching the current session, relay or power limit.
+            if not self.server.callbacks.accept_peer(serial, self.peer_ip):
+                self.debug("Logger registration rejected: unconfirmed address")
+                self.close()
+                return
             relay = self.server.relay.get(serial, RelayConfig())
             self.serial = serial
             if previous := self.server.sessions.get(serial):
@@ -539,9 +546,7 @@ class Session:
             )
             self.server.callbacks.on_relay_status(self.serial, status)
             self.debug("FoxCloud relay status: %s", status)
-        self.server.callbacks.on_login(
-            self.serial, self.writer.get_extra_info("peername")[0]
-        )
+        self.server.callbacks.on_login(self.serial, self.peer_ip)
         self.schedule_retry()
 
     def telemetry(self, payload: bytes) -> None:
