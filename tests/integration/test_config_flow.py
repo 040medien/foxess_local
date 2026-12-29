@@ -236,7 +236,7 @@ async def test_wifi_flow_waits_for_login_after_bluetooth_reconnect_fails(
     if logs_in:
         assert result["type"] == FlowResultType.CREATE_ENTRY
         assert result["unique_id"] == flow._serial
-        assert result["data"]["peer_ip"] == "192.0.2.2"
+        assert result["data"]["peer_ips"] == ["192.0.2.2"]
     else:
         assert result["step_id"] == "retry"
         assert result["errors"] == {"base": "ble_failed"}
@@ -268,7 +268,8 @@ async def test_changed_address_needs_confirmation(
     hub = SimpleNamespace(
         commissioning=set(),
         declined_addresses=set(),
-        subentry=lambda _: SimpleNamespace(data={"peer_ip": "192.0.2.2"}),
+        subentry=lambda _: SimpleNamespace(),
+        addresses=lambda _: ["192.0.2.2"],
         async_set_address=Mock(),
     )
     flow._async_current_entries = lambda: [SimpleNamespace(runtime_data=hub)]
@@ -292,7 +293,7 @@ async def test_changed_address_needs_confirmation(
     else:
         assert result["reason"] == "address_rejected"
         hub.async_set_address.assert_not_called()
-        assert hub.declined_addresses == {(serial, "192.0.2.3")}
+        assert hub.declined_addresses == {"192.0.2.3"}
 
 
 async def test_discovery_approval_stores_the_shown_address(
@@ -310,7 +311,10 @@ async def test_discovery_approval_stores_the_shown_address(
     await flow.async_step_confirm_inverter({"approve": True})
 
     added = flow.hass.config_entries.async_add_subentry.call_args.args[1]
-    assert dict(added.data) == {"serial": flow._serial, "peer_ip": "192.0.2.2"}
+    assert dict(added.data) == {
+        "serial": flow._serial,
+        "peer_ips": ["192.0.2.2"],
+    }
 
 
 @pytest.mark.parametrize(

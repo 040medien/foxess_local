@@ -115,13 +115,18 @@ logger login.
 
 ### Inverter addresses
 
-FoxESS Local remembers the IP address each inverter was approved at and blocks
-connections that use its serial number from any other address. If the address
-changes, readings pause and Home Assistant shows a discovered FoxESS Local
-device asking you to confirm the new one. Check the address in your router
-before you accept it. After you reject an address, reload the integration to be
-asked again. Setting up the inverter again over Bluetooth also stores its
-current address.
+FoxESS Local remembers the confirmed IP addresses of your inverters and blocks
+connections that use an approved serial number from any other address. If a new
+address appears, readings from that inverter pause and Home Assistant shows a
+discovered FoxESS Local device asking you to confirm it. Accept it only if your
+router shows that it belongs to one of your inverters. After you reject an
+address, reload the integration to be asked again. Setting up the inverter again
+over Bluetooth also stores its current address.
+
+In a mesh, followers connect through the root's address, and the root can change
+from day to day. Approved inverters therefore share their confirmed addresses.
+You may be asked once for each inverter's own address when it first becomes the
+root. Each inverter keeps at most as many addresses as you have inverters.
 
 Inverters set up before this check was added keep the address of their first
 login after the update. A mesh follower is added automatically only when it

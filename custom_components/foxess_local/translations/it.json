@@ -28,7 +28,7 @@
       },
       "confirm_address": {
         "title": "Conferma il nuovo indirizzo dell'inverter",
-        "description": "L'inverter {serial} è stato approvato all'indirizzo {old_ip}, ma ora un dispositivo si connette con il suo numero di serie da {ip}. Conferma solo se il router mostra che l'inverter ha questo indirizzo. Fino ad allora la connessione è bloccata.",
+        "description": "L'inverter {serial} è stato approvato all'indirizzo {old_ip}, ma ora un dispositivo si connette con il suo numero di serie da {ip}. Può succedere quando il router assegna un nuovo indirizzo o un altro inverter diventa la radice della rete mesh. Conferma solo se il router mostra che {ip} appartiene a uno dei tuoi inverter. Fino ad allora la connessione è bloccata.",
         "submit": "Salva scelta",
         "data": {
           "approve": "Accetta il nuovo indirizzo"

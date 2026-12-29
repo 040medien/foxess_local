@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .const import (
-    CONF_PEER_IP,
+    CONF_PEER_IPS,
     DEFAULT_PORT,
     DEFAULT_STALENESS_SECONDS,
     DOMAIN,
@@ -38,7 +38,7 @@ class FoxessHub:
         self._discovery_tasks: dict[str, asyncio.Task] = {}
         self._approved_serials: set[str] = set()
         self.commissioning: set[str] = set()
-        self.declined_addresses: set[tuple[str, str]] = set()
+        self.declined_addresses: set[str] = set()
         self.platform_listeners: set[Callable[[], None]] = set()
         self.server: FoxessTlsServer
 
@@ -125,34 +125,43 @@ class FoxessHub:
             None,
         )
 
-    def _approved_address(self, serial: str) -> str | None:
+    def addresses(self, serial: str) -> list[str]:
+        """Return the confirmed addresses of an inverter, latest first."""
         subentry = self.subentry(serial)
-        return subentry.data.get(CONF_PEER_IP) if subentry else None
+        if subentry is None:
+            return []
+        if CONF_PEER_IPS in subentry.data:
+            return list(subentry.data[CONF_PEER_IPS])
+        # Version 0.2.8 stored a single address.
+        legacy = subentry.data.get("peer_ip")
+        return [legacy] if legacy else []
 
     def _address_allowed(self, serial: str, peer_ip: str) -> bool:
-        subentry = self.subentry(serial)
-        if subentry is None or serial in self.commissioning:
+        if not self.approved(serial) or serial in self.commissioning:
             return True
-        address = subentry.data.get(CONF_PEER_IP)
         # Entries from before 0.2.8 have no address. Their next login sets it.
-        if address is None or peer_ip == address:
+        if not self.addresses(serial):
             return True
-        # A follower behind its root moves together with the root's address.
-        root_serial = subentry.data.get("root_serial")
-        return bool(root_serial) and peer_ip == self._approved_address(root_serial)
+        # Mesh followers connect through their root's address, and any inverter
+        # can become the root. So approved inverters share their addresses.
+        return any(
+            peer_ip in self.addresses(item.data["serial"])
+            for item in self.entry.subentries.values()
+        )
 
     @callback
     def accept_peer(self, serial: str, peer_ip: str) -> bool:
         if self._address_allowed(serial, peer_ip):
             return True
-        task_key = f"{serial}_address"
+        # Ask once per address, as a new root blocks its followers as well.
+        task_key = f"address_{peer_ip}"
         if (
-            serial,
-            peer_ip,
-        ) not in self.declined_addresses and task_key not in self._discovery_tasks:
+            peer_ip not in self.declined_addresses
+            and task_key not in self._discovery_tasks
+        ):
             self._discovery_tasks[task_key] = self.hass.async_create_task(
                 self._async_confirm_address(task_key, serial, peer_ip),
-                name=f"foxess_local_address_{serial}",
+                name=f"foxess_local_{task_key}",
             )
         return False
 
@@ -171,9 +180,16 @@ class FoxessHub:
     @callback
     def async_set_address(self, serial: str, peer_ip: str) -> None:
         subentry = self.subentry(serial)
-        if subentry and subentry.data.get(CONF_PEER_IP) != peer_ip:
+        if subentry is None:
+            return
+        # A mesh has at most one address per inverter, so older ones expire.
+        others = [item for item in self.addresses(serial) if item != peer_ip]
+        addresses = [peer_ip, *others][: len(self.entry.subentries)]
+        if subentry.data.get(CONF_PEER_IPS) != addresses:
+            data = {**subentry.data, CONF_PEER_IPS: addresses}
+            data.pop("peer_ip", None)
             self.hass.config_entries.async_update_subentry(
-                self.entry, subentry, data={**subentry.data, CONF_PEER_IP: peer_ip}
+                self.entry, subentry, data=data
             )
 
     async def async_wait_for_login(
@@ -267,13 +283,11 @@ class FoxessHub:
         coordinator.mesh_role = role
         coordinator.mesh_root_serial = root_serial
         session = self.server.sessions.get(serial)
-        root_address = self._approved_address(root_serial)
         # Any other follower goes through the normal approval prompt.
         if (
             role == "follower"
-            and root_address
             and session
-            and session.peer_ip == root_address
+            and session.peer_ip in self.addresses(root_serial)
             and not self.approved(serial)
         ):
             self.hass.config_entries.async_add_subentry(
@@ -282,7 +296,7 @@ class FoxessHub:
                     data={
                         "serial": serial,
                         "root_serial": root_serial,
-                        CONF_PEER_IP: root_address,
+                        CONF_PEER_IPS: [session.peer_ip],
                     },
                     subentry_type=INVERTER,
                     title=serial,

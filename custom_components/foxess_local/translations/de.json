@@ -29,7 +29,7 @@
       },
       "confirm_address": {
         "title": "Neue Wechselrichter-Adresse bestätigen",
-        "description": "Der Wechselrichter {serial} wurde unter {old_ip} hinzugefügt, aber jetzt verbindet sich ein Gerät mit dieser Seriennummer von {ip}. Bestätige nur, wenn dein Router diese Adresse für den Wechselrichter anzeigt. Bis dahin bleibt die Verbindung blockiert.",
+        "description": "Der Wechselrichter {serial} wurde unter {old_ip} hinzugefügt, aber jetzt verbindet sich ein Gerät mit dieser Seriennummer von {ip}. Das kann passieren, wenn dein Router eine neue Adresse vergibt oder ein anderer Wechselrichter zum Mesh-Root wird. Bestätige nur, wenn {ip} laut deinem Router zu einem deiner Wechselrichter gehört. Bis dahin bleibt die Verbindung blockiert.",
         "submit": "Auswahl speichern",
         "data": {
           "approve": "Neue Adresse akzeptieren"

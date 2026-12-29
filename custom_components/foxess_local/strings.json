@@ -29,7 +29,7 @@
       },
       "confirm_address": {
         "title": "Confirm new inverter address",
-        "description": "Inverter {serial} was approved at {old_ip}, but a device now connects with its serial from {ip}. Confirm only if your router shows that the inverter has this address. Until then, the connection is blocked.",
+        "description": "Inverter {serial} was approved at {old_ip}, but a device now connects with its serial from {ip}. This can happen when your router assigns a new address or another inverter becomes the mesh root. Confirm only if your router shows that {ip} belongs to one of your inverters. Until then, the connection is blocked.",
         "submit": "Save choice",
         "data": {
           "approve": "Accept the new address"

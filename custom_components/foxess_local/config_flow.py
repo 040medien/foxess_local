@@ -17,7 +17,7 @@ from homeassistant.helpers import selector
 from homeassistant.util.yaml.loader import YamlTypeError, load_yaml_dict
 
 from .const import (
-    CONF_PEER_IP,
+    CONF_PEER_IPS,
     DEFAULT_PORT,
     DEFAULT_TLS_LOGIN_TIMEOUT,
     DOMAIN,
@@ -140,7 +140,7 @@ class FoxessLocalConfigFlow(ConfigFlow, domain=DOMAIN):
         self._serial = discovery_info["serial"]
         self._peer_ip = discovery_info["peer_ip"]
         if discovery_info.get("address_changed"):
-            await self.async_set_unique_id(f"{self._serial}_address")
+            await self.async_set_unique_id(f"address_{self._peer_ip}")
             return await self.async_step_confirm_address()
         await self.async_set_unique_id(self._serial)
         return await self.async_step_confirm_inverter()
@@ -159,7 +159,7 @@ class FoxessLocalConfigFlow(ConfigFlow, domain=DOMAIN):
             if user_input["approve"]:
                 hub.async_set_address(self._serial, self._peer_ip)
                 return self.async_abort(reason="address_updated")
-            hub.declined_addresses.add((self._serial, self._peer_ip))
+            hub.declined_addresses.add(self._peer_ip)
             return self.async_abort(reason="address_rejected")
         return self.async_show_form(
             step_id="confirm_address",
@@ -167,7 +167,7 @@ class FoxessLocalConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={
                 "serial": self._serial,
                 "ip": self._peer_ip,
-                "old_ip": subentry.data.get(CONF_PEER_IP) or "—",
+                "old_ip": ", ".join(hub.addresses(self._serial)) or "—",
             },
         )
 
@@ -186,7 +186,7 @@ class FoxessLocalConfigFlow(ConfigFlow, domain=DOMAIN):
                 self.hass.config_entries.async_add_subentry(
                     entry,
                     ConfigSubentry(
-                        data={"serial": self._serial, CONF_PEER_IP: self._peer_ip},
+                        data={"serial": self._serial, CONF_PEER_IPS: [self._peer_ip]},
                         subentry_type=INVERTER,
                         title=self._serial,
                         unique_id=self._serial,
@@ -395,12 +395,12 @@ class FoxessInverterSubentryFlowHandler(ConfigSubentryFlow):
         finally:
             hub.commissioning.discard(self._serial)
         data = {"serial": self._serial, "address": self._address}
-        if peer_ip := hub.peers.get(self._serial):
-            data[CONF_PEER_IP] = peer_ip
         if self._subentry is not None:
             return self.async_update_and_abort(
                 self._get_entry(), self._subentry, data_updates=data
             )
+        if peer_ip := hub.peers.get(self._serial):
+            data[CONF_PEER_IPS] = [peer_ip]
         return self.async_create_entry(
             title=self._serial, data=data, unique_id=self._serial
         )

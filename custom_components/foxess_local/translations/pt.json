@@ -28,7 +28,7 @@
       },
       "confirm_address": {
         "title": "Confirmar o novo endereço do inversor",
-        "description": "O inversor {serial} foi aprovado em {old_ip}, mas um dispositivo liga-se agora com o seu número de série a partir de {ip}. Confirme apenas se o router mostrar que o inversor tem este endereço. Até lá, a ligação está bloqueada.",
+        "description": "O inversor {serial} foi aprovado em {old_ip}, mas um dispositivo liga-se agora com o seu número de série a partir de {ip}. Isto pode acontecer quando o router atribui um novo endereço ou outro inversor passa a ser a raiz da rede mesh. Confirme apenas se o router mostrar que {ip} pertence a um dos seus inversores. Até lá, a ligação está bloqueada.",
         "submit": "Guardar escolha",
         "data": {
           "approve": "Aceitar o novo endereço"

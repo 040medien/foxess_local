@@ -28,7 +28,7 @@
       },
       "confirm_address": {
         "title": "Confirmar la nueva dirección del inversor",
-        "description": "El inversor {serial} se aprobó en {old_ip}, pero ahora un dispositivo se conecta con su número de serie desde {ip}. Confirma solo si tu router muestra que el inversor tiene esta dirección. Hasta entonces, la conexión está bloqueada.",
+        "description": "El inversor {serial} se aprobó en {old_ip}, pero ahora un dispositivo se conecta con su número de serie desde {ip}. Esto puede ocurrir cuando el router asigna una dirección nueva u otro inversor pasa a ser la raíz de la malla. Confirma solo si tu router muestra que {ip} pertenece a uno de tus inversores. Hasta entonces, la conexión está bloqueada.",
         "submit": "Guardar elección",
         "data": {
           "approve": "Aceptar la nueva dirección"

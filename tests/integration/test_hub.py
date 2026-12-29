@@ -42,7 +42,7 @@ async def test_hub_login_staleness_and_diagnostics(tmp_path) -> None:
                     "serial": serial,
                     "address": "00:11:22:33:44:55",
                     "relay": True,
-                    "peer_ip": "192.0.2.2",
+                    "peer_ips": ["192.0.2.2"],
                 },
                 "title": serial,
                 "unique_id": serial,

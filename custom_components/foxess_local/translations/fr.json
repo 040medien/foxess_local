@@ -28,7 +28,7 @@
       },
       "confirm_address": {
         "title": "Confirmer la nouvelle adresse de l'onduleur",
-        "description": "L'onduleur {serial} a été approuvé à l'adresse {old_ip}, mais un appareil se connecte maintenant avec son numéro de série depuis {ip}. Confirmez uniquement si votre routeur indique que l'onduleur possède cette adresse. D'ici là, la connexion est bloquée.",
+        "description": "L'onduleur {serial} a été approuvé à l'adresse {old_ip}, mais un appareil se connecte maintenant avec son numéro de série depuis {ip}. Cela peut arriver lorsque le routeur attribue une nouvelle adresse ou qu'un autre onduleur devient la racine du réseau maillé. Confirmez uniquement si votre routeur indique que {ip} appartient à l'un de vos onduleurs. D'ici là, la connexion est bloquée.",
         "submit": "Enregistrer le choix",
         "data": {
           "approve": "Accepter la nouvelle adresse"
